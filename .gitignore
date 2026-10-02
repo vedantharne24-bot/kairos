@@ -1,0 +1,38 @@
+# Python
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+*.egg-info/
+
+# Local databases & secrets
+backend/*.db
+backend/*.db-wal
+backend/*.db-shm
+.env
+backend/.env
+
+# Node
+frontend/node_modules/
+frontend/dist/
+frontend/*.tsbuildinfo
+
+# Editors / OS
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+
+# ML: the trained demo artifact and synthetic dataset are committed so the app runs out of the box.
+# Institutional exports must never be committed:
+ml/data/raw/institutional_*.csv
+
+# Playwright
+frontend/test-results/
+frontend/playwright-report/
+
+# Scratch / tooling
+.ruff_cache/
+
+# Local Claude Code session config (machine-specific paths)
+.claude/

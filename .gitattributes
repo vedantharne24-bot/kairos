@@ -1,0 +1,12 @@
+# Normalise text files to LF in the repository; scripts that run inside Linux containers must
+# stay LF even on Windows checkouts (CRLF breaks `sh`), PowerShell scripts use CRLF.
+* text=auto eol=lf
+*.sh text eol=lf
+Dockerfile text eol=lf
+*.conf text eol=lf
+*.ps1 text eol=crlf
+
+# Binary artifacts
+*.joblib binary
+*.png binary
+*.pdf binary

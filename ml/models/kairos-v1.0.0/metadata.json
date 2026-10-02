@@ -1,0 +1,986 @@
+{
+  "version": "kairos-v1.0.0",
+  "trained_at": "2026-10-02T16:52:08+00:00",
+  "package_version": "1.0.0",
+  "dataset": {
+    "version": "synthetic-v1",
+    "path": "academic_synthetic_v1.csv",
+    "sha256": "8e73442dcefedd38531223e8c2fd502d6f857d130040eeb5ea5a0436e83d3c34",
+    "synthetic": true,
+    "rows_raw": 8455,
+    "rows_clean": 8380,
+    "students": 1500,
+    "split": {
+      "train": 5863,
+      "validation": 1266,
+      "test": 1251
+    },
+    "split_strategy": "GroupShuffleSplit by student_id (70/15/15)",
+    "target_mean": 55.856682577565635,
+    "fail_rate": 0.1323389021479714
+  },
+  "pass_mark": 40.0,
+  "features": [
+    {
+      "name": "internal_pct",
+      "label": "Internal marks",
+      "unit": "%",
+      "kind": "numeric",
+      "min_value": 0,
+      "max_value": 100,
+      "soft_max": null,
+      "required": true,
+      "actionable": true,
+      "description": "Marks from unit tests, quizzes and mid-semester exams as a percentage of the maximum."
+    },
+    {
+      "name": "internal_trend",
+      "label": "Internal marks trend",
+      "unit": "pts",
+      "kind": "numeric",
+      "min_value": -100,
+      "max_value": 100,
+      "soft_max": null,
+      "required": false,
+      "actionable": false,
+      "description": "Latest internal assessment percentage minus the earliest one (needs two or more assessments)."
+    },
+    {
+      "name": "attendance_pct",
+      "label": "Attendance",
+      "unit": "%",
+      "kind": "numeric",
+      "min_value": 0,
+      "max_value": 100,
+      "soft_max": null,
+      "required": true,
+      "actionable": true,
+      "description": "Lectures attended as a percentage of lectures held so far."
+    },
+    {
+      "name": "assignment_completion_pct",
+      "label": "Assignment completion",
+      "unit": "%",
+      "kind": "numeric",
+      "min_value": 0,
+      "max_value": 100,
+      "soft_max": null,
+      "required": true,
+      "actionable": true,
+      "description": "Completed assignments as a percentage of assignments given so far."
+    },
+    {
+      "name": "study_hours_per_week",
+      "label": "Study hours",
+      "unit": "h/week",
+      "kind": "numeric",
+      "min_value": 0,
+      "max_value": 60,
+      "soft_max": 25,
+      "required": true,
+      "actionable": true,
+      "description": "Self-study hours per week for this subject (from the study log when available)."
+    },
+    {
+      "name": "previous_sem_pct",
+      "label": "Previous semester",
+      "unit": "%",
+      "kind": "numeric",
+      "min_value": 0,
+      "max_value": 100,
+      "soft_max": null,
+      "required": true,
+      "actionable": false,
+      "description": "Overall percentage in the previous semester."
+    },
+    {
+      "name": "prerequisite_pct",
+      "label": "Prerequisite subject",
+      "unit": "%",
+      "kind": "numeric",
+      "min_value": 0,
+      "max_value": 100,
+      "soft_max": null,
+      "required": false,
+      "actionable": false,
+      "description": "Exam percentage in the prerequisite subject, when the subject has one."
+    },
+    {
+      "name": "lab_pct",
+      "label": "Practical / lab",
+      "unit": "%",
+      "kind": "numeric",
+      "min_value": 0,
+      "max_value": 100,
+      "soft_max": null,
+      "required": false,
+      "actionable": true,
+      "description": "Practical or lab marks as a percentage, for subjects that have a lab component."
+    },
+    {
+      "name": "subject_category",
+      "label": "Subject type",
+      "unit": "",
+      "kind": "categorical",
+      "min_value": null,
+      "max_value": null,
+      "soft_max": null,
+      "required": true,
+      "actionable": false,
+      "description": "Theory, programming or mathematical subject."
+    }
+  ],
+  "actionable_features": [
+    "internal_pct",
+    "attendance_pct",
+    "assignment_completion_pct",
+    "study_hours_per_week",
+    "lab_pct"
+  ],
+  "regression": {
+    "selected": "gradient_boosting",
+    "tuned_params": {
+      "learning_rate": 0.07423304665511389,
+      "max_depth": 2,
+      "n_estimators": 407,
+      "subsample": 0.8887995089067299
+    },
+    "tuning": {
+      "best_cv_rmse": 7.019504495036313
+    },
+    "cv_results": [
+      {
+        "name": "mean_baseline",
+        "baseline": true,
+        "rmse": 15.053027223025946,
+        "rmse_std": 0.3874908857326461,
+        "mae": 11.911169724629723,
+        "mae_std": 0.20556672007903679,
+        "r2": -0.005046787454264834,
+        "r2_std": 0.004310236056812131,
+        "seconds": 0.06
+      },
+      {
+        "name": "linear_regression",
+        "baseline": false,
+        "rmse": 7.0976763413933455,
+        "rmse_std": 0.08884088404408094,
+        "mae": 5.657552345075809,
+        "mae_std": 0.07201158378621327,
+        "r2": 0.7760067518052376,
+        "r2_std": 0.013727957205562727,
+        "seconds": 0.07
+      },
+      {
+        "name": "ridge",
+        "baseline": false,
+        "rmse": 7.097665661178832,
+        "rmse_std": 0.08886069299601547,
+        "mae": 5.6575280485114545,
+        "mae_std": 0.07202823686395471,
+        "r2": 0.776007470230076,
+        "r2_std": 0.013727480966792115,
+        "seconds": 0.06
+      },
+      {
+        "name": "random_forest",
+        "baseline": false,
+        "rmse": 7.186139991642021,
+        "rmse_std": 0.10210477595430953,
+        "mae": 5.721557253248958,
+        "mae_std": 0.06665555256574979,
+        "r2": 0.7704677012746839,
+        "r2_std": 0.012925436358835711,
+        "seconds": 1.86
+      },
+      {
+        "name": "hist_gradient_boosting",
+        "baseline": false,
+        "rmse": 7.122683679213617,
+        "rmse_std": 0.12642592990406148,
+        "mae": 5.675596369799181,
+        "mae_std": 0.10129525049026977,
+        "r2": 0.774323991436966,
+        "r2_std": 0.015733411516490985,
+        "seconds": 2.29
+      },
+      {
+        "name": "gradient_boosting",
+        "baseline": false,
+        "rmse": 7.035781383231189,
+        "rmse_std": 0.09778827491632831,
+        "mae": 5.613282838518673,
+        "mae_std": 0.07613836004348348,
+        "r2": 0.7798759003085165,
+        "r2_std": 0.013897671140284075,
+        "seconds": 8.24
+      }
+    ],
+    "test": {
+      "mae": 5.676322736454665,
+      "rmse": 7.126011882177042,
+      "r2": 0.7730730696393191,
+      "within_5_marks": 0.533972821742606,
+      "within_10_marks": 0.8465227817745803
+    },
+    "test_baseline_mean": {
+      "mae": 11.57346638466133,
+      "rmse": 14.973714101610968,
+      "r2": -0.0019637917485755274,
+      "within_5_marks": 0.2829736211031175,
+      "within_10_marks": 0.5331734612310152
+    },
+    "test_by_category": {
+      "theory": {
+        "mae": 5.649846228676518,
+        "rmse": 7.100104733374971,
+        "r2": 0.7596263961829057,
+        "within_5_marks": 0.5298013245033113,
+        "within_10_marks": 0.8443708609271523,
+        "n": 604
+      },
+      "programming": {
+        "mae": 5.676381744323706,
+        "rmse": 7.066582149748281,
+        "r2": 0.7899528856586381,
+        "within_5_marks": 0.5270758122743683,
+        "within_10_marks": 0.851985559566787,
+        "n": 277
+      },
+      "mathematical": {
+        "mae": 5.7194996702878464,
+        "rmse": 7.212014164506852,
+        "r2": 0.7669543522170282,
+        "within_5_marks": 0.5459459459459459,
+        "within_10_marks": 0.845945945945946,
+        "n": 370
+      }
+    }
+  },
+  "classification": {
+    "selected": "logistic_regression",
+    "tuned_params": {
+      "C": 0.31489116479568624
+    },
+    "tuning": {
+      "best_cv_log_loss": 0.1619231671308255
+    },
+    "selection_metric": "cross-validated log loss",
+    "cv_results": [
+      {
+        "name": "prior_baseline",
+        "baseline": true,
+        "log_loss": 0.38617717739766066,
+        "log_loss_std": 0.015924818597279303,
+        "roc_auc": 0.5,
+        "roc_auc_std": 0.0,
+        "brier": 0.1129899099745523,
+        "brier_std": 0.006207391214922539,
+        "balanced_accuracy": 0.5,
+        "balanced_accuracy_std": 0.0,
+        "seconds": 0.09
+      },
+      {
+        "name": "logistic_regression",
+        "baseline": false,
+        "log_loss": 0.1620425239457602,
+        "log_loss_std": 0.017088177541852923,
+        "roc_auc": 0.9603343874337223,
+        "roc_auc_std": 0.006387354425183223,
+        "brier": 0.04933710772860761,
+        "brier_std": 0.0059843780350682585,
+        "balanced_accuracy": 0.8114239242417687,
+        "balanced_accuracy_std": 0.02229937066218409,
+        "seconds": 0.14
+      },
+      {
+        "name": "random_forest",
+        "baseline": false,
+        "log_loss": 0.17042741223973454,
+        "log_loss_std": 0.013450708220024584,
+        "roc_auc": 0.9584414135069329,
+        "roc_auc_std": 0.006745245548014265,
+        "brier": 0.05137351190377622,
+        "brier_std": 0.004290633559051705,
+        "balanced_accuracy": 0.7863699630405238,
+        "balanced_accuracy_std": 0.01860548657138632,
+        "seconds": 2.96
+      },
+      {
+        "name": "hist_gradient_boosting",
+        "baseline": false,
+        "log_loss": 0.1758707351530814,
+        "log_loss_std": 0.019131390459309453,
+        "roc_auc": 0.9570104304355022,
+        "roc_auc_std": 0.007990586338334238,
+        "brier": 0.05402172186473475,
+        "brier_std": 0.006078528955014458,
+        "balanced_accuracy": 0.8041170572905386,
+        "balanced_accuracy_std": 0.014991929331172264,
+        "seconds": 2.05
+      },
+      {
+        "name": "gradient_boosting",
+        "baseline": false,
+        "log_loss": 0.17036302737542114,
+        "log_loss_std": 0.01831805119777125,
+        "roc_auc": 0.9591348097317495,
+        "roc_auc_std": 0.006400855052954939,
+        "brier": 0.05150891603743427,
+        "brier_std": 0.006449599388061236,
+        "balanced_accuracy": 0.8152368544882357,
+        "balanced_accuracy_std": 0.01736829682121203,
+        "seconds": 6.64
+      }
+    ],
+    "calibration_method": "sigmoid",
+    "calibration_selection_brier": {
+      "sigmoid": 0.04194090096400181,
+      "isotonic": 0.04244353620627652
+    },
+    "test": {
+      "threshold_pass_probability": 0.62,
+      "accuracy": 0.929656274980016,
+      "balanced_accuracy": 0.8372558868932396,
+      "fail_precision": 0.6973684210526315,
+      "fail_recall": 0.7162162162162162,
+      "fail_f1": 0.7066666666666667,
+      "pass_precision": 0.9617834394904459,
+      "pass_recall": 0.958295557570263,
+      "macro_f1": 0.8333514986376022,
+      "roc_auc": 0.9458908137511945,
+      "pr_auc_fail": 0.7929686901340437,
+      "brier": 0.049353122868655244,
+      "confusion_matrix": {
+        "labels": [
+          "actual fail",
+          "actual pass"
+        ],
+        "predicted_fail": [
+          106,
+          46
+        ],
+        "predicted_pass": [
+          42,
+          1057
+        ]
+      },
+      "fail_rate": 0.11830535571542766
+    },
+    "test_brier_uncalibrated": 0.049630256655863965,
+    "calibration_bins": [
+      {
+        "bin": "0.0-0.1",
+        "mean_predicted": 0.02614688762093095,
+        "observed_pass_rate": 0.0196078431372549,
+        "count": 51
+      },
+      {
+        "bin": "0.1-0.2",
+        "mean_predicted": 0.1473749881422797,
+        "observed_pass_rate": 0.07142857142857142,
+        "count": 14
+      },
+      {
+        "bin": "0.2-0.3",
+        "mean_predicted": 0.2565292036727233,
+        "observed_pass_rate": 0.3888888888888889,
+        "count": 18
+      },
+      {
+        "bin": "0.3-0.4",
+        "mean_predicted": 0.35359859568959573,
+        "observed_pass_rate": 0.5,
+        "count": 16
+      },
+      {
+        "bin": "0.4-0.5",
+        "mean_predicted": 0.4469209454200878,
+        "observed_pass_rate": 0.5555555555555556,
+        "count": 18
+      },
+      {
+        "bin": "0.5-0.6",
+        "mean_predicted": 0.5557847521026434,
+        "observed_pass_rate": 0.48148148148148145,
+        "count": 27
+      },
+      {
+        "bin": "0.6-0.7",
+        "mean_predicted": 0.650504300504714,
+        "observed_pass_rate": 0.8285714285714286,
+        "count": 35
+      },
+      {
+        "bin": "0.7-0.8",
+        "mean_predicted": 0.7543458004913386,
+        "observed_pass_rate": 0.8113207547169812,
+        "count": 53
+      },
+      {
+        "bin": "0.8-0.9",
+        "mean_predicted": 0.857279683429341,
+        "observed_pass_rate": 0.8686868686868687,
+        "count": 99
+      },
+      {
+        "bin": "0.9-1.0",
+        "mean_predicted": 0.9841092511688488,
+        "observed_pass_rate": 0.9836956521739131,
+        "count": 920
+      }
+    ],
+    "regression_classifier_agreement": 0.9712230215827338,
+    "probability_ensemble": {
+      "blend_weight_classifier": 0.3,
+      "validation_log_loss_by_weight": {
+        "0.0": 0.16948059335148818,
+        "0.1": 0.16910572105641,
+        "0.2": 0.16888290619538424,
+        "0.3": 0.16880270676540654,
+        "0.4": 0.16886070663983926,
+        "0.5": 0.16905623340675174,
+        "0.6": 0.16939200350961678,
+        "0.7": 0.16987440942057974,
+        "0.8": 0.17051452843514808,
+        "0.9": 0.17133033587270788,
+        "1.0": 0.17235151992150946
+      },
+      "test_log_loss": {
+        "classifier_only": 0.1678511220420948,
+        "regression_implied_only": 0.1694287171556937,
+        "ensemble": 0.16736109160478774
+      }
+    }
+  },
+  "interval": {
+    "method": "split conformal (absolute residuals on validation set)",
+    "target_coverage": 0.8,
+    "halfwidth": 8.836964294339019,
+    "test_coverage": 0.7905675459632294
+  },
+  "explainability": {
+    "method": "Exact interventional Shapley values (shap.explainers.Exact) on raw features",
+    "background_rows": 100,
+    "global_importance": [
+      {
+        "feature": "internal_pct",
+        "mean_abs_contribution": 4.639119301187824,
+        "direction": 0.9918870716069051
+      },
+      {
+        "feature": "attendance_pct",
+        "mean_abs_contribution": 2.0901150671230084,
+        "direction": 0.9484165609152289
+      },
+      {
+        "feature": "previous_sem_pct",
+        "mean_abs_contribution": 1.9916173214037824,
+        "direction": 0.9862731555561435
+      },
+      {
+        "feature": "study_hours_per_week",
+        "mean_abs_contribution": 1.200622939075003,
+        "direction": 0.9199781109867372
+      },
+      {
+        "feature": "assignment_completion_pct",
+        "mean_abs_contribution": 1.131602955212098,
+        "direction": 0.9769210512708516
+      },
+      {
+        "feature": "prerequisite_pct",
+        "mean_abs_contribution": 1.0751276404157712,
+        "direction": 0.9538974303988837
+      },
+      {
+        "feature": "internal_trend",
+        "mean_abs_contribution": 0.7094705127817431,
+        "direction": 0.9277147919059153
+      },
+      {
+        "feature": "lab_pct",
+        "mean_abs_contribution": 0.6821452086288644,
+        "direction": 0.9129935808614603
+      },
+      {
+        "feature": "subject_category",
+        "mean_abs_contribution": 0.6446355480297049
+      }
+    ],
+    "additivity_max_error": 2.5579538487363607e-13,
+    "seconds_per_explanation": 0.1075403234999976,
+    "partial_dependence": {
+      "attendance_pct": [
+        {
+          "value": 40.0,
+          "predicted": 46.15419383916643
+        },
+        {
+          "value": 45.0,
+          "predicted": 48.31491968146495
+        },
+        {
+          "value": 50.0,
+          "predicted": 48.96107404346478
+        },
+        {
+          "value": 55.0,
+          "predicted": 50.03616683590892
+        },
+        {
+          "value": 60.0,
+          "predicted": 51.30201607558753
+        },
+        {
+          "value": 65.0,
+          "predicted": 53.062923208903115
+        },
+        {
+          "value": 70.0,
+          "predicted": 54.35938829646261
+        },
+        {
+          "value": 75.0,
+          "predicted": 56.77407087429042
+        },
+        {
+          "value": 80.0,
+          "predicted": 56.283130526773704
+        },
+        {
+          "value": 85.0,
+          "predicted": 58.205097133220434
+        },
+        {
+          "value": 90.0,
+          "predicted": 58.675904972467514
+        },
+        {
+          "value": 95.0,
+          "predicted": 58.815417441991826
+        },
+        {
+          "value": 100.0,
+          "predicted": 59.04323061144162
+        }
+      ],
+      "study_hours_per_week": [
+        {
+          "value": 0.0,
+          "predicted": 53.962609958126485
+        },
+        {
+          "value": 0.5,
+          "predicted": 53.962609958126485
+        },
+        {
+          "value": 1.0,
+          "predicted": 53.96387590402454
+        },
+        {
+          "value": 1.5,
+          "predicted": 54.48628274875702
+        },
+        {
+          "value": 2.0,
+          "predicted": 55.84814380078562
+        },
+        {
+          "value": 3.0,
+          "predicted": 56.686102412033904
+        },
+        {
+          "value": 4.0,
+          "predicted": 58.118596453751046
+        },
+        {
+          "value": 5.0,
+          "predicted": 58.16182817059373
+        },
+        {
+          "value": 6.0,
+          "predicted": 58.25297441312458
+        },
+        {
+          "value": 8.0,
+          "predicted": 59.773357403392566
+        },
+        {
+          "value": 10.0,
+          "predicted": 61.854823160676496
+        },
+        {
+          "value": 12.0,
+          "predicted": 61.99990905527346
+        },
+        {
+          "value": 15.0,
+          "predicted": 62.582564876596535
+        }
+      ],
+      "assignment_completion_pct": [
+        {
+          "value": 0.0,
+          "predicted": 51.73526385563212
+        },
+        {
+          "value": 10.0,
+          "predicted": 51.73526385563212
+        },
+        {
+          "value": 20.0,
+          "predicted": 53.17818219982754
+        },
+        {
+          "value": 30.0,
+          "predicted": 53.46474010335673
+        },
+        {
+          "value": 40.0,
+          "predicted": 54.50929367119522
+        },
+        {
+          "value": 50.0,
+          "predicted": 54.65781477568232
+        },
+        {
+          "value": 60.0,
+          "predicted": 55.30926751912682
+        },
+        {
+          "value": 70.0,
+          "predicted": 56.78990724864
+        },
+        {
+          "value": 80.0,
+          "predicted": 56.751762480305636
+        },
+        {
+          "value": 90.0,
+          "predicted": 57.43397289541167
+        },
+        {
+          "value": 100.0,
+          "predicted": 57.85001410025958
+        }
+      ],
+      "internal_pct": [
+        {
+          "value": 20.0,
+          "predicted": 41.174601838727206
+        },
+        {
+          "value": 25.0,
+          "predicted": 41.65486970374591
+        },
+        {
+          "value": 30.0,
+          "predicted": 43.025978479080244
+        },
+        {
+          "value": 35.0,
+          "predicted": 43.33913671447985
+        },
+        {
+          "value": 40.0,
+          "predicted": 47.52361609060934
+        },
+        {
+          "value": 45.0,
+          "predicted": 49.06958146246197
+        },
+        {
+          "value": 50.0,
+          "predicted": 51.45889059576689
+        },
+        {
+          "value": 55.0,
+          "predicted": 53.77607271858344
+        },
+        {
+          "value": 60.0,
+          "predicted": 54.40013132885351
+        },
+        {
+          "value": 65.0,
+          "predicted": 58.21871593377816
+        },
+        {
+          "value": 70.0,
+          "predicted": 59.91227777137516
+        },
+        {
+          "value": 75.0,
+          "predicted": 60.841920604458764
+        },
+        {
+          "value": 80.0,
+          "predicted": 64.92280846033727
+        },
+        {
+          "value": 85.0,
+          "predicted": 65.76908064842819
+        },
+        {
+          "value": 90.0,
+          "predicted": 68.50696974298442
+        },
+        {
+          "value": 95.0,
+          "predicted": 72.97348662034196
+        },
+        {
+          "value": 100.0,
+          "predicted": 72.97348662034196
+        }
+      ]
+    }
+  },
+  "reference_distribution": {
+    "internal_pct": {
+      "5": 40.0,
+      "10": 43.3,
+      "25": 53.3,
+      "50": 63.3,
+      "75": 73.3,
+      "90": 83.3,
+      "95": 86.7
+    },
+    "internal_trend": {
+      "5": -10.6,
+      "10": -8.4,
+      "25": -4.3,
+      "50": 0.0,
+      "75": 4.4,
+      "90": 8.4,
+      "95": 10.5
+    },
+    "attendance_pct": {
+      "5": 51.3,
+      "10": 61.8,
+      "25": 75.0,
+      "50": 85.7,
+      "75": 92.9,
+      "90": 96.9,
+      "95": 97.7
+    },
+    "assignment_completion_pct": {
+      "5": 25.0,
+      "10": 40.0,
+      "25": 60.0,
+      "50": 80.0,
+      "75": 100.0,
+      "90": 100.0,
+      "95": 100.0
+    },
+    "study_hours_per_week": {
+      "5": 1.0,
+      "10": 1.5,
+      "25": 2.0,
+      "50": 3.0,
+      "75": 4.0,
+      "90": 5.5,
+      "95": 7.0
+    },
+    "previous_sem_pct": {
+      "5": 43.7,
+      "10": 47.3,
+      "25": 55.1,
+      "50": 62.9,
+      "75": 70.95,
+      "90": 77.8,
+      "95": 82.2
+    },
+    "prerequisite_pct": {
+      "5": 34.0,
+      "10": 40.4,
+      "25": 48.9,
+      "50": 58.8,
+      "75": 69.0,
+      "90": 77.5,
+      "95": 83.05999999999999
+    },
+    "lab_pct": {
+      "5": 47.2,
+      "10": 51.9,
+      "25": 59.8,
+      "50": 68.55,
+      "75": 77.4,
+      "90": 86.07000000000002,
+      "95": 90.9
+    }
+  },
+  "data_quality": {
+    "raw_validation": {
+      "stage": "raw",
+      "n_rows": 8455,
+      "passed": true,
+      "issues": [
+        {
+          "column": "internal_pct",
+          "check": "domain",
+          "severity": "warning",
+          "count": 15,
+          "detail": "15 values outside [0, 100]"
+        },
+        {
+          "column": "attendance_pct",
+          "check": "domain",
+          "severity": "warning",
+          "count": 25,
+          "detail": "25 values outside [0, 100]"
+        },
+        {
+          "column": "study_hours_per_week",
+          "check": "domain",
+          "severity": "warning",
+          "count": 21,
+          "detail": "21 values outside [0, 60]"
+        },
+        {
+          "column": "subject_category",
+          "check": "labels",
+          "severity": "warning",
+          "count": 252,
+          "detail": "252 non-standard labels"
+        },
+        {
+          "column": "*",
+          "check": "duplicates",
+          "severity": "warning",
+          "count": 50,
+          "detail": "50 duplicate rows"
+        },
+        {
+          "column": "internal_pct",
+          "check": "missing",
+          "severity": "warning",
+          "count": 85,
+          "detail": "1.0% missing"
+        },
+        {
+          "column": "internal_trend",
+          "check": "missing",
+          "severity": "warning",
+          "count": 2075,
+          "detail": "24.5% missing"
+        },
+        {
+          "column": "attendance_pct",
+          "check": "missing",
+          "severity": "warning",
+          "count": 85,
+          "detail": "1.0% missing"
+        },
+        {
+          "column": "assignment_completion_pct",
+          "check": "missing",
+          "severity": "warning",
+          "count": 168,
+          "detail": "2.0% missing"
+        },
+        {
+          "column": "study_hours_per_week",
+          "check": "missing",
+          "severity": "warning",
+          "count": 254,
+          "detail": "3.0% missing"
+        },
+        {
+          "column": "previous_sem_pct",
+          "check": "missing",
+          "severity": "warning",
+          "count": 341,
+          "detail": "4.0% missing"
+        },
+        {
+          "column": "prerequisite_pct",
+          "check": "missing",
+          "severity": "warning",
+          "count": 2894,
+          "detail": "34.2% missing"
+        },
+        {
+          "column": "lab_pct",
+          "check": "missing",
+          "severity": "warning",
+          "count": 3320,
+          "detail": "39.3% missing"
+        },
+        {
+          "column": "final_exam_score",
+          "check": "missing",
+          "severity": "warning",
+          "count": 25,
+          "detail": "0.3% missing"
+        }
+      ]
+    },
+    "cleaning": {
+      "rows_in": 8455,
+      "rows_out": 8380,
+      "duplicates_removed": 50,
+      "unknown_category_rows_dropped": 0,
+      "missing_target_rows_dropped": 25,
+      "categories_normalized": 252,
+      "domain_violations_set_missing": {
+        "internal_pct": 15,
+        "attendance_pct": 25,
+        "study_hours_per_week": 21
+      },
+      "outliers_capped": {
+        "study_hours_per_week": 16
+      }
+    },
+    "clean_validation": {
+      "stage": "clean",
+      "n_rows": 8380,
+      "passed": true,
+      "issues": [
+        {
+          "column": "internal_pct",
+          "check": "missing",
+          "severity": "warning",
+          "count": 99,
+          "detail": "1.2% missing (imputed)"
+        },
+        {
+          "column": "attendance_pct",
+          "check": "missing",
+          "severity": "warning",
+          "count": 108,
+          "detail": "1.3% missing (imputed)"
+        },
+        {
+          "column": "assignment_completion_pct",
+          "check": "missing",
+          "severity": "warning",
+          "count": 167,
+          "detail": "2.0% missing (imputed)"
+        },
+        {
+          "column": "study_hours_per_week",
+          "check": "missing",
+          "severity": "warning",
+          "count": 273,
+          "detail": "3.3% missing (imputed)"
+        },
+        {
+          "column": "previous_sem_pct",
+          "check": "missing",
+          "severity": "warning",
+          "count": 336,
+          "detail": "4.0% missing (imputed)"
+        }
+      ]
+    }
+  },
+  "environment": {
+    "python": "3.12.10",
+    "sklearn": "1.9.1",
+    "numpy": "2.5.3",
+    "pandas": "3.0.6"
+  },
+  "training_seconds": 69.8
+}

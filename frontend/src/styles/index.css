@@ -1,0 +1,306 @@
+/* =====================================================================================
+   KAIROS DESIGN SYSTEM — "Ink & Signal"
+   Ink: warm graphite (dark) / exam-paper (light). Signal: highlighter lime for the one thing
+   that matters on a screen. Risk uses amber (medium) and ember (high). Graph-paper grids,
+   highlighter marks, instrument gauges with tick marks and registration-mark corners are the
+   recurring motifs. Typography: Instrument Serif (editorial display), Geist (UI), JetBrains Mono (data).
+   ===================================================================================== */
+@import "tailwindcss";
+
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
+
+@theme inline {
+  --color-bg: var(--k-bg);
+  --color-bg-elevated: var(--k-bg-elevated);
+  --color-surface: var(--k-surface);
+  --color-surface-2: var(--k-surface-2);
+  --color-surface-3: var(--k-surface-3);
+  --color-line: var(--k-line);
+  --color-line-strong: var(--k-line-strong);
+  --color-ink: var(--k-ink);
+  --color-muted: var(--k-muted);
+  --color-faint: var(--k-faint);
+  --color-signal: var(--k-signal);
+  --color-signal-ink: var(--k-signal-ink);
+  --color-signal-line: var(--k-signal-line);
+  --color-signal-soft: var(--k-signal-soft);
+  --color-ember: var(--k-ember);
+  --color-ember-soft: var(--k-ember-soft);
+  --color-amber: var(--k-amber);
+  --color-amber-soft: var(--k-amber-soft);
+  --color-ice: var(--k-ice);
+  --color-ice-soft: var(--k-ice-soft);
+
+  --font-display: "Instrument Serif", ui-serif, Georgia, serif;
+  --font-sans: "Geist Variable", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: "JetBrains Mono Variable", ui-monospace, "SFMono-Regular", Consolas, monospace;
+
+  --radius-card: 22px;
+  --radius-panel: 28px;
+  --radius-field: 12px;
+
+  --shadow-card: var(--k-shadow);
+  --shadow-lift: var(--k-shadow-lift);
+
+  --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+:root {
+  color-scheme: light;
+  --k-bg: #f2f0e9;
+  --k-bg-elevated: #f8f7f2;
+  --k-surface: #fffefb;
+  --k-surface-2: #f6f4ee;
+  --k-surface-3: #eceae2;
+  --k-line: rgba(22, 26, 18, 0.09);
+  --k-line-strong: rgba(22, 26, 18, 0.18);
+  --k-ink: #141612;
+  --k-muted: #575e51;
+  --k-faint: #858b7f;
+  --k-signal: #cdf03a;
+  --k-signal-ink: #141612;
+  --k-signal-line: #4f6b00;
+  --k-signal-soft: rgba(150, 196, 10, 0.16);
+  --k-ember: #d4442a;
+  --k-ember-soft: rgba(212, 68, 42, 0.1);
+  --k-amber: #b06800;
+  --k-amber-soft: rgba(204, 128, 0, 0.12);
+  --k-ice: #19709f;
+  --k-ice-soft: rgba(25, 112, 159, 0.1);
+  --k-grid: rgba(20, 22, 18, 0.05);
+  --k-grid-strong: rgba(20, 22, 18, 0.08);
+  --k-shadow: 0 1px 2px rgba(20, 22, 18, 0.04), 0 14px 34px -20px rgba(20, 22, 18, 0.22);
+  --k-shadow-lift: 0 2px 4px rgba(20, 22, 18, 0.05), 0 28px 60px -28px rgba(20, 22, 18, 0.35);
+  --k-glow: rgba(160, 205, 20, 0.0);
+}
+
+[data-theme="dark"] {
+  color-scheme: dark;
+  --k-bg: #0a0c0b;
+  --k-bg-elevated: #0e1210;
+  --k-surface: #121714;
+  --k-surface-2: #171d19;
+  --k-surface-3: #1e2620;
+  --k-line: rgba(226, 236, 214, 0.08);
+  --k-line-strong: rgba(226, 236, 214, 0.16);
+  --k-ink: #eaeee3;
+  --k-muted: #a3ab9b;
+  --k-faint: #6c7463;
+  --k-signal: #d4ff3a;
+  --k-signal-ink: #0a0c0b;
+  --k-signal-line: #d4ff3a;
+  --k-signal-soft: rgba(212, 255, 58, 0.11);
+  --k-ember: #ff6b4a;
+  --k-ember-soft: rgba(255, 107, 74, 0.13);
+  --k-amber: #ffb547;
+  --k-amber-soft: rgba(255, 181, 71, 0.13);
+  --k-ice: #8cd4ff;
+  --k-ice-soft: rgba(140, 212, 255, 0.11);
+  --k-grid: rgba(226, 236, 214, 0.032);
+  --k-grid-strong: rgba(226, 236, 214, 0.06);
+  --k-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.035), 0 24px 48px -28px rgba(0, 0, 0, 0.75);
+  --k-shadow-lift: inset 0 1px 0 rgba(255, 255, 255, 0.05), 0 36px 70px -30px rgba(0, 0, 0, 0.85);
+  --k-glow: rgba(212, 255, 58, 0.07);
+}
+
+@layer base {
+  html {
+    -webkit-text-size-adjust: 100%;
+    text-rendering: optimizeLegibility;
+  }
+  body {
+    @apply bg-bg text-ink font-sans antialiased;
+    font-feature-settings: "ss01", "cv11";
+    min-height: 100dvh;
+  }
+  ::selection {
+    background: var(--k-signal);
+    color: var(--k-signal-ink);
+  }
+  :focus-visible {
+    outline: 2px solid var(--k-signal-line);
+    outline-offset: 2px;
+    border-radius: 6px;
+  }
+  button,
+  [role="button"] {
+    cursor: pointer;
+  }
+  button:disabled {
+    cursor: not-allowed;
+  }
+  input[type="number"]::-webkit-inner-spin-button,
+  input[type="number"]::-webkit-outer-spin-button {
+    -webkit-appearance: none;
+    margin: 0;
+  }
+  input[type="number"] {
+    -moz-appearance: textfield;
+  }
+  /* Grid items default to min-width:auto, letting charts force horizontal overflow. */
+  .grid > * {
+    min-width: 0;
+  }
+}
+
+@layer components {
+  /* Graph paper: the canvas every screen sits on. */
+  .graph-paper {
+    background-image:
+      linear-gradient(var(--k-grid) 1px, transparent 1px),
+      linear-gradient(90deg, var(--k-grid) 1px, transparent 1px),
+      linear-gradient(var(--k-grid-strong) 1px, transparent 1px),
+      linear-gradient(90deg, var(--k-grid-strong) 1px, transparent 1px);
+    background-size: 24px 24px, 24px 24px, 120px 120px, 120px 120px;
+  }
+  .graph-fade {
+    mask-image: radial-gradient(ellipse 80% 70% at 50% 30%, #000 30%, transparent 100%);
+  }
+
+  .card {
+    @apply bg-surface border border-line rounded-[var(--radius-card)] shadow-[var(--shadow-card)];
+  }
+  .card-quiet {
+    @apply bg-surface-2/70 border border-line rounded-[var(--radius-card)];
+  }
+
+  /* Registration-mark corners (technical drawing). */
+  .bracketed {
+    position: relative;
+  }
+  .bracketed::before,
+  .bracketed::after {
+    content: "";
+    position: absolute;
+    width: 14px;
+    height: 14px;
+    border-color: var(--k-signal-line);
+    pointer-events: none;
+    opacity: 0.85;
+  }
+  .bracketed::before {
+    top: -1px;
+    left: -1px;
+    border-top: 1.5px solid;
+    border-left: 1.5px solid;
+    border-top-left-radius: 10px;
+  }
+  .bracketed::after {
+    bottom: -1px;
+    right: -1px;
+    border-bottom: 1.5px solid;
+    border-right: 1.5px solid;
+    border-bottom-right-radius: 10px;
+  }
+
+  .eyebrow {
+    @apply font-mono text-[11px] uppercase tracking-[0.16em] text-muted;
+  }
+  .numeric {
+    @apply font-mono tabular-nums;
+    font-feature-settings: "zero", "tnum";
+  }
+  .display {
+    @apply font-display font-normal tracking-[-0.01em];
+  }
+
+  /* Highlighter swipe used on key words and numbers. */
+  .highlight {
+    position: relative;
+    z-index: 0;
+    white-space: nowrap;
+  }
+  .highlight::before {
+    content: "";
+    position: absolute;
+    inset: 58% -0.12em 4% -0.12em;
+    background: var(--k-signal);
+    opacity: 0.85;
+    border-radius: 3px 8px 4px 9px;
+    transform: skewX(-12deg) scaleX(var(--hl, 1));
+    transform-origin: left center;
+    z-index: -1;
+    transition: transform 900ms var(--ease-out-expo);
+  }
+  [data-theme="dark"] .highlight::before {
+    opacity: 0.32;
+  }
+
+  .field {
+    @apply w-full rounded-[var(--radius-field)] border border-line-strong bg-surface px-3.5 py-2.5 text-[15px] text-ink placeholder:text-faint transition-colors outline-none;
+  }
+  .field:hover {
+    border-color: color-mix(in oklab, var(--k-line-strong) 60%, var(--k-ink) 25%);
+  }
+  .field:focus {
+    border-color: var(--k-signal-line);
+    box-shadow: 0 0 0 4px var(--k-signal-soft);
+  }
+  .field[aria-invalid="true"] {
+    border-color: var(--k-ember);
+    box-shadow: 0 0 0 4px var(--k-ember-soft);
+  }
+
+  .skeleton {
+    @apply rounded-lg bg-surface-3;
+    background-image: linear-gradient(90deg, transparent, color-mix(in oklab, var(--k-surface) 70%, transparent), transparent);
+    background-size: 200% 100%;
+    animation: shimmer 1.4s ease-in-out infinite;
+  }
+
+  .scrollbar-thin {
+    scrollbar-width: thin;
+    scrollbar-color: var(--k-line-strong) transparent;
+  }
+}
+
+@keyframes shimmer {
+  from {
+    background-position: 200% 0;
+  }
+  to {
+    background-position: -200% 0;
+  }
+}
+
+@keyframes pulse-ring {
+  0% {
+    transform: scale(0.8);
+    opacity: 0.7;
+  }
+  100% {
+    transform: scale(2.2);
+    opacity: 0;
+  }
+}
+
+@keyframes dash {
+  to {
+    stroke-dashoffset: -24;
+  }
+}
+
+.recharts-surface:focus,
+.recharts-wrapper:focus {
+  outline: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+@media print {
+  .no-print {
+    display: none !important;
+  }
+  body {
+    background: #fff;
+  }
+}
