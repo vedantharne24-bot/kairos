@@ -25,6 +25,8 @@
 13. [Demo accounts](#13-demo-accounts) · 14. [API documentation](#14-api-documentation) · 15. [Testing](#15-testing) ·
 16. [Deployment](#16-deployment) · 17. [Limitations](#17-limitations) · 18. [Future scope](#18-future-scope)
 
+**New here? Read the [User guide](docs/USER_GUIDE.md): every feature, step by step.**
+
 Deeper documentation: [Architecture](docs/ARCHITECTURE.md) · [ML documentation](docs/ML_DOCUMENTATION.md) ·
 [API documentation](docs/API_DOCUMENTATION.md) · [Deployment](docs/DEPLOYMENT.md) · [Design system](docs/DESIGN_SYSTEM.md) ·
 [Dataset datasheet](ml/data/DATASHEET.md) · [Evaluation report](ml/models/kairos-v1.0.0/evaluation_report.md)
@@ -172,7 +174,7 @@ CourseProject/
 │   ├── migrations/              Alembic environment + versions
 │   ├── seed/                    curriculum.json, names.json (fictional)
 │   └── schema.mysql.sql         generated MySQL 8 DDL (reference)
-├── docs/                        ARCHITECTURE, ML_DOCUMENTATION, API_DOCUMENTATION, DEPLOYMENT, DESIGN_SYSTEM, openapi.json
+├── docs/                        USER_GUIDE, ARCHITECTURE, ML_DOCUMENTATION, API_DOCUMENTATION, DEPLOYMENT, DESIGN_SYSTEM, openapi.json
 ├── scripts/                     setup + dev helpers (PowerShell and bash)
 ├── .github/workflows/ci.yml     ML, backend (SQLite + MySQL 8.4), frontend, end-to-end
 ├── docker-compose.yml · .env.example · LICENSE

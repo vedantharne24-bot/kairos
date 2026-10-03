@@ -219,7 +219,7 @@ export default function ProgressPage() {
           <CardHeader
             eyebrow="Future exam tracking"
             title="Predicted vs actual"
-            description="After each exam, record your real score. It shows how accurate Kairos was for you — and, with consent, becomes training data for better future models."
+            description="After each exam, record your real score. It shows how accurate Kairos was for you — and, with your institution's approval, pseudonymised results can help train better future models."
           />
           <ul className="space-y-2">
             {data.exam_outcomes.map((o) => (
