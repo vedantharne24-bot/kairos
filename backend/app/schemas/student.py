@@ -27,6 +27,7 @@ class PreviousPerformanceOut(BaseModel):
     sgpa: float | None
     percentage: float | None
     backlogs: int
+    source: str = "manual"
 
 
 class ProfileOut(BaseModel):
@@ -50,6 +51,15 @@ class ProfileOut(BaseModel):
     previous_performance: list[PreviousPerformanceOut]
     referral_code: str
     referrals: int
+    college: "CollegeLinkOut"
+
+
+class CollegeLinkOut(BaseModel):
+    enabled: bool
+    linked: bool
+    prn: str | None = None
+    linked_at: UTCDateTime | None = None
+    synced_at: UTCDateTime | None = None
 
 
 class ProfileUpdate(BaseModel):
@@ -100,3 +110,6 @@ class UpcomingExamOut(BaseModel):
     code: str
     exam_date: date
     days_left: int
+
+
+ProfileOut.model_rebuild()

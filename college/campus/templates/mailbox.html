@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block title %}Development mailbox{% endblock %}
+{% block content %}
+<div class="pagehead">
+  <div><div class="crumbs">Development only</div><h1>Mailbox</h1>
+    <p class="muted">No SMTP server is configured, so emails the ERP sends (such as Kairos verification codes) are kept here.</p></div>
+  <form method="get" class="actions"><input type="text" name="to" value="{{ to }}" placeholder="Filter by recipient" aria-label="Filter by recipient">
+    <button class="btn secondary">Filter</button></form>
+</div>
+{% for e in emails %}
+<div class="card">
+  <div class="actions" style="justify-content:space-between"><b>{{ e.subject }}</b><span class="small muted">{{ e.created_at|local }}</span></div>
+  <div class="small muted">To {{ e.to_address }}{% if e.delivered %} · delivered{% endif %}</div>
+  <div class="mail">{{ e.body }}</div>
+</div>
+{% else %}
+<div class="card empty">No emails yet.</div>
+{% endfor %}
+{% endblock %}

@@ -1,0 +1,94 @@
+{% extends "base.html" %}
+{% block title %}{{ offering.course.name }} · {{ offering.class_section.code }}{% endblock %}
+{% macro pctbar(p) -%}
+  {% if p is none %}<span class="muted">—</span>{% else %}
+  <div class="actions" style="gap:8px;flex-wrap:nowrap"><div class="bar {{ 'bad' if p < 65 else ('warn' if p < 75 else '') }}" style="flex:1"><span style="width:{{ p }}%"></span></div><span class="small mono">{{ p|num }}%</span></div>
+  {% endif %}
+{%- endmacro %}
+{% block content %}
+<div class="pagehead">
+  <div><div class="crumbs"><a href="/sis">My courses</a> / {{ offering.class_section.code }}</div>
+    <h1>{{ offering.course.name }}</h1>
+    <div class="muted small">{{ offering.course.code }} · {{ students|length }} students · exam {{ offering.exam_date|date }}</div></div>
+  {% if open %}<a class="btn" href="/sis/sessions/{{ open.id }}">Lecture in progress →</a>
+  {% else %}
+  <form method="post" action="/sis/offerings/{{ offering.id }}/sessions" class="actions">
+    <input type="hidden" name="csrf" value="{{ csrf }}">
+    <input type="text" name="topic" placeholder="Topic (optional)" aria-label="Lecture topic" style="width:220px">
+    <button class="btn">Start today's lecture</button>
+  </form>
+  {% endif %}
+</div>
+<nav class="tabs">
+  <a href="?tab=attendance" class="{{ 'active' if tab == 'attendance' }}">Attendance register</a>
+  <a href="?tab=marks" class="{{ 'active' if tab == 'marks' }}">Marks</a>
+  <a href="?tab=students" class="{{ 'active' if tab == 'students' }}">Students</a>
+</nav>
+
+{% if tab == 'marks' %}
+<div class="grid cols-2">
+  <div class="card">
+    <h2>Assessments</h2>
+    <div class="table-wrap"><table>
+      <thead><tr><th>Assessment</th><th>Date</th><th class="num">Max</th><th class="num">Class avg</th><th></th></tr></thead>
+      <tbody>
+      {% for a in assessments %}
+        <tr><td>{{ a.title }}<div class="small muted">{{ ASSESSMENT_LABELS[a.kind] }}</div></td><td>{{ a.held_on|date('%d %b') }}</td>
+          <td class="num">{{ a.max_marks|num }}</td><td class="num">{{ averages[a.id]|num }}</td>
+          <td><a class="btn small secondary" href="/sis/assessments/{{ a.id }}">Enter marks</a></td></tr>
+      {% else %}<tr><td colspan="5" class="empty">No assessments yet.</td></tr>{% endfor %}
+      </tbody>
+    </table></div>
+  </div>
+  <div class="card">
+    <h2>New assessment</h2>
+    <form method="post" action="/sis/offerings/{{ offering.id }}/assessments">
+      <input type="hidden" name="csrf" value="{{ csrf }}">
+      <div class="row">
+        <div class="field"><label for="kind">Type</label><select id="kind" name="kind">
+          {% for k in kinds %}{% if k != 'lab' or offering.course.has_lab %}<option value="{{ k }}">{{ ASSESSMENT_LABELS[k] }}</option>{% endif %}{% endfor %}
+        </select></div>
+        <div class="field"><label for="title">Title</label><input id="title" type="text" name="title" placeholder="e.g. Unit Test 3" required></div>
+      </div>
+      <div class="row">
+        <div class="field"><label for="max_marks">Out of</label><input id="max_marks" type="number" name="max_marks" value="30" min="1" max="200" step="0.5" required></div>
+        <div class="field"><label for="held_on">Held on</label><input id="held_on" type="date" name="held_on" value="{{ today.isoformat() }}" max="{{ today.isoformat() }}" required></div>
+      </div>
+      <button class="btn">Create and enter marks</button>
+    </form>
+  </div>
+</div>
+
+{% elif tab == 'students' %}
+<div class="card table-wrap">
+  <table>
+    <thead><tr><th>Roll</th><th>Student</th><th>PRN</th><th>Attended</th><th style="width:30%">Attendance</th>
+      {% for a in assessments %}<th class="num" title="{{ a.title }}">{{ a.title|replace('Unit Test ', 'UT')|replace('Lab evaluation ', 'Lab') }}</th>{% endfor %}</tr></thead>
+    <tbody>
+    {% for s in students %}{% set sm = summaries.get(s.id) %}
+      <tr><td class="mono">{{ s.roll_no }}</td><td>{{ s.user.full_name }}</td><td class="mono small">{{ s.prn }}</td>
+        <td class="num">{{ sm.attended if sm else 0 }}/{{ sm.held if sm else 0 }}</td><td>{{ pctbar(sm.pct if sm else none) }}</td>
+        {% for a in assessments %}{% set v = marks.get((a.id, s.id), 'none') %}
+          <td class="num">{% if v == 'none' %}<span class="muted">—</span>{% elif v is none %}<span class="badge grey">AB</span>{% else %}{{ v|num }}{% endif %}</td>
+        {% endfor %}</tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</div>
+
+{% else %}
+<div class="card table-wrap">
+  <table>
+    <thead><tr><th>Date</th><th>Topic</th><th>Status</th><th class="num">Present</th><th></th></tr></thead>
+    <tbody>
+    {% for s in sessions %}
+      <tr><td>{{ s.held_on|date }}</td><td>{{ s.topic or '—' }}</td>
+        <td>{% if s.is_open %}<span class="badge ok pulse">Open for check-in</span>{% else %}<span class="badge grey">Closed</span>{% endif %}</td>
+        <td class="num">{{ present_counts.get(s.id, 0) }}/{{ students|length }}</td>
+        <td><a class="btn small secondary" href="/sis/sessions/{{ s.id }}">{{ 'Open' if s.is_open else 'Correct' }}</a></td></tr>
+    {% else %}<tr><td colspan="5" class="empty">No lectures recorded yet.</td></tr>{% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endif %}
+{% endblock %}

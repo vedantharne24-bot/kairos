@@ -86,6 +86,7 @@ class FacultyAssignmentOut(BaseModel):
     subject_code: str | None
     subject_name: str | None
     role: str
+    source: str = "manual"  # "college" = follows the college timetable automatically
 
 
 class CurriculumEntryOut(BaseModel):
@@ -125,6 +126,7 @@ class AdminFacultyOut(BaseModel):
     designation: str
     employee_code: str | None
     assignments: list[FacultyAssignmentOut]
+    college_linked: bool = False
 
 
 class FacultyAssignmentIn(BaseModel):

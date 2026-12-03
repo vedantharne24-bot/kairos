@@ -3,13 +3,14 @@
 ## 1. Local development (no Docker)
 
 ```bash
-./scripts/setup.sh            # or ./scripts/setup.ps1 on Windows: venv, deps, model, DB, seed, npm install
-./scripts/dev.sh              # or ./scripts/dev.ps1: API on :8000 + SPA on :5173
+./scripts/setup.sh            # or ./scripts/setup.ps1 on Windows: venv, deps, model, college + Kairos DBs, seeds, npm install
+./scripts/dev.sh              # or ./scripts/dev.ps1: college ERP on :8100 + API on :8000 + SPA on :5173
 ```
 
-Uses SQLite (`backend/kairos.db`). Point `DATABASE_URL` at a MySQL server to develop against MySQL instead.
+Uses SQLite (`backend/kairos.db`, `college/campus.db`). Point `DATABASE_URL` at a MySQL server to develop Kairos against MySQL
+instead. Leave `COLLEGE_API_URL` empty in `backend/.env` to run Kairos stand-alone (manual entry).
 
-## 2. Docker Compose (MySQL 8.4 + API + nginx)
+## 2. Docker Compose (MySQL 8.4 + API + nginx + college ERP)
 
 ```bash
 cp .env.example .env          # set MYSQL_PASSWORD, MYSQL_ROOT_PASSWORD, JWT_SECRET
@@ -21,6 +22,10 @@ docker compose up --build
 | `mysql` | internal | utf8mb4, health-checked, data in the `mysql-data` volume |
 | `backend` | 8000 | On start: `alembic upgrade head` → trains a model if none is baked in → optional demo seed (`SEED_ON_START=true`) → Uvicorn with 2 workers |
 | `frontend` | 8080 | Static SPA served by nginx; `/api/*` and `/health` proxied to the backend (same origin, so no CORS needed) |
+| `college` | 8100 | Demo college ERP (SIS + Assignment Portal) with its own SQLite database in the `college-data` volume. Seeds a demo semester when `SEED_ON_START=true`, then serves the portals and the integration API. Sends signed webhooks to `backend` |
+
+The backend waits for `college` to be healthy, so with `SEED_ON_START=true` Kairos's seed imports its demo students from the
+already-seeded college. Set `CAMPUS_SECRET_KEY`, `COLLEGE_API_KEY` and `COLLEGE_WEBHOOK_SECRET` in `.env`.
 
 Open http://localhost:8080. Set `SEED_ON_START=false` for a clean database.
 
@@ -37,7 +42,8 @@ Open http://localhost:8080. Set `SEED_ON_START=false` for a clean database.
 | Scheduled jobs | Nightly `python -m app.cli recalculate-all` (keeps predictions current as exams approach) and weekly `python -m app.cli weekly-reports` via cron, Kubernetes CronJob or Cloud Scheduler |
 | Notifications | Configure `SMTP_*` for email; integrate a WhatsApp Business provider in `notification_service.deliver_pending` |
 | Models | Bake trained artifacts into the image or mount `MODEL_DIR` from object storage; activate new versions in Admin → Models |
-| Observability | Logs go to stdout with a request ID (`X-Request-ID`) on every response; ship them to your log platform; `/health` reports model status |
+| Observability | Logs go to stdout with a request ID (`X-Request-ID`) on every response; ship them to your log platform; `/health` is liveness (model status), `/ready` is readiness (503 until the model warm-up finishes) |
+| College ERP | Point `COLLEGE_API_URL` at the institution's integration API (or an adapter) and set a strong `COLLEGE_API_KEY` and `COLLEGE_WEBHOOK_SECRET`; expose `/api/v1/integrations/college/webhook` to the college only (it is HMAC-verified either way); keep `COLLEGE_SYNC_INTERVAL_SECONDS` > 0 as a safety net. Linked records are read-only in Kairos, so corrections happen in the college system |
 | Privacy | Restrict DB access; audit `access_logs`; define a retention policy for academic records; obtain institutional approval and student consent before using real data |
 
 ## 4. Continuous integration
@@ -47,7 +53,8 @@ Open http://localhost:8080. Set `SEED_ON_START=false` for a clean database.
 | Job | What it proves |
 |---|---|
 | ML | data generation, cleaning, validation, leakage guards, model loading and behaviour |
-| Backend (SQLite) | lint, 39 API/service tests, `alembic check` (migrations match the models) |
+| College ERP | live check-in and auto-absent, marks grid and CSV import, quizzes and grading, identity verification, change feed, CSRF, role separation, demo seed |
+| Backend (SQLite) | lint, 44 API/service tests (including link-and-sync end-to-end against the real college app), `alembic check` (migrations match the models) |
 | Backend (MySQL 8.4) | migrations, the demo seed and the full backend suite on a real MySQL service |
 | Frontend | type checking, unit/component tests, production build |
 | End-to-end | Playwright journeys in Chromium against a freshly seeded backend and the Vite-served app |

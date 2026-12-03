@@ -58,6 +58,6 @@ def deliver_pending(db: Session, limit: int = 50) -> int:
                 message.status, message.error = NotificationStatus.FAILED, str(exc)[:500]
         else:
             message.status = NotificationStatus.LOGGED
-            log.info("[%s → %s] %s", message.channel.value, message.recipient, message.subject)
+            log.info("[%s -> %s] %s", message.channel.value, message.recipient, message.subject)
     db.commit()
     return len(pending)

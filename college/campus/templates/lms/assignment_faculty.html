@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% block title %}{{ a.title }}{% endblock %}
+{% block content %}
+{% set o = a.offering %}
+<div class="pagehead">
+  <div><div class="crumbs"><a href="/lms">Assignment Portal</a> / <a href="/lms/offerings/{{ o.id }}">{{ o.course.code }} · {{ o.class_section.code }}</a></div>
+    <h1>{{ a.title }}</h1>
+    <div class="muted small">{{ 'Quiz · graded automatically' if a.kind == 'quiz' else 'Submission' }} · {{ a.max_marks|num }} marks · due {{ a.due_at|local }}</div></div>
+  <span class="badge">{{ subs|length }}/{{ students|length }} submitted</span>
+</div>
+{% if a.instructions %}<div class="card"><p style="margin:0;white-space:pre-wrap">{{ a.instructions }}</p></div>{% endif %}
+<form class="card table-wrap" method="post" action="/lms/assignments/{{ a.id }}/grades" style="margin-top:16px">
+  <input type="hidden" name="csrf" value="{{ csrf }}">
+  <table>
+    <thead><tr><th>Roll</th><th>Student</th><th>Submitted</th><th>Work</th><th class="num">Score / {{ a.max_marks|num }}</th>{% if a.kind != 'quiz' %}<th>Feedback</th>{% endif %}</tr></thead>
+    <tbody>
+    {% for st in students %}{% set s = subs.get(st.id) %}
+      <tr><td class="mono">{{ st.roll_no }}</td><td>{{ st.user.full_name }}</td>
+        <td>{% if s %}{{ s.submitted_at|local('%d %b, %I:%M %p') }} {% if s.is_late %}<span class="badge warn">Late</span>{% endif %}
+            {% elif a.due_at < now %}<span class="badge bad">Missing</span>{% else %}<span class="muted">Not yet</span>{% endif %}</td>
+        <td class="small">{% if s %}{% if s.stored_file %}<a href="/lms/submissions/{{ s.id }}/file">{{ s.file_name }}</a>{% elif s.file_name %}{{ s.file_name }}{% endif %}
+            {% if s.text_answer %}<div class="muted" title="{{ s.text_answer }}">{{ s.text_answer|truncate(60) }}</div>{% endif %}{% endif %}</td>
+        <td class="num">{% if s %}{% if a.kind == 'quiz' %}{{ s.score|num }}{% else %}
+            <input class="mark" type="number" step="0.5" min="0" max="{{ a.max_marks }}" name="score_{{ s.id }}" value="{{ s.score|num if s.score is not none else '' }}" aria-label="Score for {{ st.user.full_name }}">{% endif %}{% endif %}</td>
+        {% if a.kind != 'quiz' %}<td>{% if s %}<input type="text" name="feedback_{{ s.id }}" value="{{ s.feedback }}" aria-label="Feedback for {{ st.user.full_name }}">{% endif %}</td>{% endif %}</tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  {% if a.kind != 'quiz' %}<div class="actions" style="margin-top:12px"><button class="btn">Save grades</button></div>{% endif %}
+</form>
+{% endblock %}

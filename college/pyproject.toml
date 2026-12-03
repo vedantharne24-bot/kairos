@@ -1,0 +1,28 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "campus-erp"
+version = "1.0.0"
+description = "Demo college ERP: Student Information System + Assignment Portal, with an integration API for Kairos"
+requires-python = ">=3.11"
+dependencies = [
+  "fastapi>=0.115",
+  "uvicorn[standard]>=0.30",
+  "pydantic-settings>=2.4",
+  "python-multipart>=0.0.9",
+  "sqlalchemy>=2.0",
+  "bcrypt>=4.1",
+  "jinja2>=3.1",
+  "itsdangerous>=2.2",
+  "segno>=1.6",
+  "httpx>=0.27",
+  "tzdata",
+]
+
+[tool.setuptools.packages.find]
+include = ["campus*"]
+
+[tool.setuptools.package-data]
+campus = ["templates/**/*.html", "static/*", "seed_data/*.json"]

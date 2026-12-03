@@ -12,6 +12,15 @@ CREATE TABLE institutions (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 
 
+CREATE TABLE integration_state (
+	`key` VARCHAR(60) NOT NULL, 
+	value TEXT, 
+	lease_until DATETIME, 
+	updated_at DATETIME NOT NULL, 
+	CONSTRAINT pk_integration_state PRIMARY KEY (`key`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+
+
 CREATE TABLE model_versions (
 	id INTEGER NOT NULL AUTO_INCREMENT, 
 	version VARCHAR(60) NOT NULL, 
@@ -50,12 +59,28 @@ CREATE TABLE subjects (
 	lab_max FLOAT, 
 	lectures_per_week INTEGER NOT NULL, 
 	description TEXT NOT NULL, 
+	prerequisite_code VARCHAR(20), 
 	created_at DATETIME NOT NULL, 
 	CONSTRAINT pk_subjects PRIMARY KEY (id), 
 	CONSTRAINT ck_subjects_credits_range CHECK (credits BETWEEN 1 AND 10), 
 	CONSTRAINT ck_subjects_internal_max_positive CHECK (internal_max > 0), 
 	CONSTRAINT uq_subjects_code UNIQUE (code), 
 	CONSTRAINT ck_subjects_subject_category CHECK (category IN ('theory', 'programming', 'mathematical'))
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+
+
+CREATE TABLE sync_runs (
+	id INTEGER NOT NULL AUTO_INCREMENT, 
+	kind VARCHAR(20) NOT NULL, 
+	`trigger` VARCHAR(20) NOT NULL, 
+	status VARCHAR(10) NOT NULL, 
+	events INTEGER NOT NULL, 
+	students INTEGER NOT NULL, 
+	recalculated INTEGER NOT NULL, 
+	message VARCHAR(500) NOT NULL, 
+	started_at DATETIME NOT NULL, 
+	finished_at DATETIME, 
+	CONSTRAINT pk_sync_runs PRIMARY KEY (id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 
 
@@ -143,6 +168,7 @@ CREATE TABLE faculty_profiles (
 	employee_code VARCHAR(30), 
 	department VARCHAR(120) NOT NULL, 
 	designation VARCHAR(80) NOT NULL, 
+	college_linked_at DATETIME, 
 	updated_at DATETIME NOT NULL, 
 	created_at DATETIME NOT NULL, 
 	CONSTRAINT pk_faculty_profiles PRIMARY KEY (id), 
@@ -188,6 +214,9 @@ CREATE TABLE student_profiles (
 	onboarding_step INTEGER NOT NULL, 
 	onboarding_completed_at DATETIME, 
 	last_daily_check_on DATE, 
+	prn VARCHAR(20), 
+	college_linked_at DATETIME, 
+	college_synced_at DATETIME, 
 	updated_at DATETIME NOT NULL, 
 	created_at DATETIME NOT NULL, 
 	CONSTRAINT pk_student_profiles PRIMARY KEY (id), 
@@ -197,7 +226,8 @@ CREATE TABLE student_profiles (
 	CONSTRAINT ck_student_profiles_session_minutes_range CHECK (session_minutes BETWEEN 20 AND 180), 
 	CONSTRAINT uq_student_profiles_user_id UNIQUE (user_id), 
 	CONSTRAINT fk_student_profiles_user_id_users FOREIGN KEY(user_id) REFERENCES users (id) ON DELETE CASCADE, 
-	CONSTRAINT fk_student_profiles_class_section_id_class_sections FOREIGN KEY(class_section_id) REFERENCES class_sections (id) ON DELETE SET NULL
+	CONSTRAINT fk_student_profiles_class_section_id_class_sections FOREIGN KEY(class_section_id) REFERENCES class_sections (id) ON DELETE SET NULL, 
+	CONSTRAINT uq_student_profiles_prn UNIQUE (prn)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 
 CREATE INDEX ix_student_profiles_class_section_id ON student_profiles (class_section_id);
@@ -237,6 +267,7 @@ CREATE TABLE faculty_classes (
 	class_section_id INTEGER NOT NULL, 
 	subject_id INTEGER, 
 	`role` VARCHAR(19) NOT NULL, 
+	source VARCHAR(10) NOT NULL DEFAULT 'manual', 
 	CONSTRAINT pk_faculty_classes PRIMARY KEY (id), 
 	CONSTRAINT uq_faculty_classes_faculty_id_class_section_id_subject_id UNIQUE (faculty_id, class_section_id, subject_id), 
 	CONSTRAINT fk_faculty_classes_faculty_id_faculty_profiles FOREIGN KEY(faculty_id) REFERENCES faculty_profiles (id) ON DELETE CASCADE, 
@@ -281,6 +312,7 @@ CREATE TABLE previous_performance (
 	sgpa FLOAT, 
 	percentage FLOAT, 
 	backlogs INTEGER NOT NULL, 
+	source VARCHAR(10) NOT NULL DEFAULT 'manual', 
 	updated_at DATETIME NOT NULL, 
 	created_at DATETIME NOT NULL, 
 	CONSTRAINT pk_previous_performance PRIMARY KEY (id), 
@@ -301,6 +333,7 @@ CREATE TABLE student_subjects (
 	self_reported_weekly_hours FLOAT, 
 	prerequisite_pct FLOAT, 
 	is_active BOOL NOT NULL, 
+	source VARCHAR(10) NOT NULL DEFAULT 'manual', 
 	updated_at DATETIME NOT NULL, 
 	created_at DATETIME NOT NULL, 
 	CONSTRAINT pk_student_subjects PRIMARY KEY (id), 
@@ -320,6 +353,7 @@ CREATE TABLE topic_ratings (
 	student_id INTEGER NOT NULL, 
 	topic_id INTEGER NOT NULL, 
 	confidence INTEGER NOT NULL, 
+	source VARCHAR(10) NOT NULL DEFAULT 'self', 
 	updated_at DATETIME NOT NULL, 
 	CONSTRAINT pk_topic_ratings PRIMARY KEY (id), 
 	CONSTRAINT uq_topic_ratings_student_id_topic_id UNIQUE (student_id, topic_id), 
@@ -338,6 +372,8 @@ CREATE TABLE academic_records (
 	marks_obtained FLOAT NOT NULL, 
 	max_marks FLOAT NOT NULL, 
 	assessed_on DATE NOT NULL, 
+	source VARCHAR(10) NOT NULL DEFAULT 'manual', 
+	external_ref VARCHAR(40), 
 	updated_at DATETIME NOT NULL, 
 	created_at DATETIME NOT NULL, 
 	CONSTRAINT pk_academic_records PRIMARY KEY (id), 
@@ -379,6 +415,7 @@ CREATE TABLE assignment_records (
 	completed_assignments INTEGER NOT NULL, 
 	total_assignments INTEGER NOT NULL, 
 	recorded_on DATE NOT NULL, 
+	source VARCHAR(10) NOT NULL DEFAULT 'manual', 
 	created_at DATETIME NOT NULL, 
 	CONSTRAINT pk_assignment_records PRIMARY KEY (id), 
 	CONSTRAINT ck_assignment_records_total_non_negative CHECK (total_assignments >= 0), 
@@ -394,6 +431,7 @@ CREATE TABLE attendance_records (
 	lectures_attended INTEGER NOT NULL, 
 	lectures_held INTEGER NOT NULL, 
 	recorded_on DATE NOT NULL, 
+	source VARCHAR(10) NOT NULL DEFAULT 'manual', 
 	created_at DATETIME NOT NULL, 
 	CONSTRAINT pk_attendance_records PRIMARY KEY (id), 
 	CONSTRAINT ck_attendance_records_held_positive CHECK (lectures_held > 0), 

@@ -50,6 +50,18 @@ export interface PreviousPerformance {
   sgpa: number | null;
   percentage: number | null;
   backlogs: number;
+  source?: DataSource;
+}
+
+/** Where a record came from: typed into Kairos, or synced from the college ERP. */
+export type DataSource = "manual" | "college";
+
+export interface CollegeLink {
+  enabled: boolean;
+  linked: boolean;
+  prn: string | null;
+  linked_at: string | null;
+  synced_at: string | null;
 }
 
 export interface Profile {
@@ -73,6 +85,7 @@ export interface Profile {
   previous_performance: PreviousPerformance[];
   referral_code: string;
   referrals: number;
+  college: CollegeLink;
 }
 
 export interface Subject {
@@ -93,6 +106,8 @@ export interface Topic {
   unit_no: number;
   weightage_pct: number;
   confidence: number | null;
+  /** "self" = the student's rating; "college" = derived from graded Assignment Portal work on that unit. */
+  confidence_source?: "self" | "college" | null;
 }
 
 export interface AssessmentSummary {
@@ -129,6 +144,7 @@ export interface SubjectData {
   completeness: number;
   counts: { assessments: number; study_logs: number };
   topics: Topic[];
+  source?: DataSource;
 }
 
 export interface Assessment {
@@ -138,6 +154,7 @@ export interface Assessment {
   marks_obtained: number;
   max_marks: number;
   assessed_on: string;
+  source?: DataSource;
 }
 
 export interface AttendanceRecord {
@@ -145,6 +162,7 @@ export interface AttendanceRecord {
   lectures_attended: number;
   lectures_held: number;
   recorded_on: string;
+  source?: DataSource;
 }
 
 export interface AssignmentRecord {
@@ -699,6 +717,7 @@ export interface FacultyAssignment {
   subject_code: string | null;
   subject_name: string | null;
   role: "mentor" | "subject_teacher";
+  source?: DataSource;
 }
 
 export interface CurriculumEntry {
@@ -732,4 +751,60 @@ export interface AdminFaculty {
   designation: string;
   employee_code: string | null;
   assignments: FacultyAssignment[];
+  college_linked?: boolean;
+}
+
+// --- College ERP integration -----------------------------------------------------------------
+export interface CollegeStatus {
+  enabled: boolean;
+  institution: string | null;
+  linked: boolean;
+  identifier: string | null;
+  linked_at: string | null;
+  synced_at: string | null;
+}
+
+export interface CollegeChallenge {
+  challenge_id: string;
+  sent_to: string;
+  expires_in_seconds: number;
+}
+
+export interface CollegeImport {
+  subjects?: number;
+  assessments?: number;
+  attendance_snapshots?: number;
+  assignment_snapshots?: number;
+  assignments?: number;
+  submitted?: number;
+  semesters?: number;
+  topics_rated?: number;
+  recalculated?: boolean;
+  changes?: string[];
+}
+
+export interface SyncRunRow {
+  id: number;
+  kind: string;
+  trigger: string;
+  status: "ok" | "error";
+  events: number;
+  students: number;
+  recalculated: number;
+  message: string;
+  started_at: string;
+  finished_at: string | null;
+}
+
+export interface IntegrationView {
+  enabled: boolean;
+  api_url: string | null;
+  webhooks: boolean;
+  poll_seconds: number;
+  cursor: number;
+  last_check: string | null;
+  running: boolean;
+  students: { total: number; linked: number };
+  faculty_linked: number;
+  runs: SyncRunRow[];
 }

@@ -14,6 +14,7 @@ import { facultyApi } from "@/services/endpoints";
 import type { AttentionItem } from "@/services/types";
 import { pct, prob, relativeTime } from "@/utils/format";
 import { FacultyFilters } from "./FacultyFilters";
+import { NoClassesYet } from "./NoClassesYet";
 import { useFacultyScope } from "./useFacultyScope";
 
 function StudentSheet({ student, onClose }: { student: AttentionItem | null; onClose: () => void }) {
@@ -99,7 +100,7 @@ export default function FacultyStudentsPage() {
     enabled: !!scope.classId,
   });
   if (scope.classes.isLoading) return <PageSkeleton />;
-  if (!scope.classes.data?.length) return <EmptyState icon={<Users className="size-5" />} title="No classes assigned yet" />;
+  if (!scope.classes.data?.length) return <NoClassesYet />;
   const pages = data ? Math.max(1, Math.ceil(data.total / data.page_size)) : 1;
   return (
     <div>

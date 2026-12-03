@@ -1,7 +1,8 @@
-# Kairos — full stack with MySQL 8.
+# Kairos + the demo college ERP, with MySQL 8 for Kairos.
 #   cp .env.example .env   (then edit secrets)
 #   docker compose up --build
-# App: http://localhost:8080   API docs: http://localhost:8000/docs
+# Kairos app: http://localhost:8080   Kairos API docs: http://localhost:8000/docs
+# College portals (SIS + Assignment Portal): http://localhost:8100
 services:
   mysql:
     image: mysql:8.4
@@ -18,6 +19,25 @@ services:
       interval: 5s
       timeout: 5s
       retries: 30
+
+  # The institution's own systems of record (a separate app with its own database).
+  college:
+    build:
+      context: .
+      dockerfile: college/Dockerfile
+    environment:
+      CAMPUS_ENVIRONMENT: ${ENVIRONMENT:-development}
+      CAMPUS_SECRET_KEY: ${CAMPUS_SECRET_KEY:?set CAMPUS_SECRET_KEY in .env}
+      CAMPUS_PUBLIC_URL: ${CAMPUS_PUBLIC_URL:-http://localhost:8100}
+      CAMPUS_INTEGRATION_API_KEY: ${COLLEGE_API_KEY:?set COLLEGE_API_KEY in .env}
+      CAMPUS_KAIROS_WEBHOOK_URL: http://backend:8000/api/v1/integrations/college/webhook
+      CAMPUS_KAIROS_WEBHOOK_SECRET: ${COLLEGE_WEBHOOK_SECRET:?set COLLEGE_WEBHOOK_SECRET in .env}
+      CAMPUS_SEED_DEMO_PASSWORD: ${SEED_DEMO_PASSWORD:-}
+      SEED_ON_START: ${SEED_ON_START:-false}
+    volumes:
+      - college-data:/srv/college/data
+    ports:
+      - "8100:8100"
 
   backend:
     build:
@@ -37,8 +57,14 @@ services:
       SMTP_USER: ${SMTP_USER:-}
       SMTP_PASSWORD: ${SMTP_PASSWORD:-}
       MODEL_DIR: /srv/ml/models
+      COLLEGE_API_URL: http://college:8100/api/v1
+      COLLEGE_API_KEY: ${COLLEGE_API_KEY}
+      COLLEGE_WEBHOOK_SECRET: ${COLLEGE_WEBHOOK_SECRET}
+      COLLEGE_SYNC_INTERVAL_SECONDS: ${COLLEGE_SYNC_INTERVAL_SECONDS:-60}
     depends_on:
       mysql:
+        condition: service_healthy
+      college:
         condition: service_healthy
     ports:
       - "8000:8000"
@@ -53,3 +79,4 @@ services:
 
 volumes:
   mysql-data:
+  college-data:

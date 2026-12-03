@@ -8,6 +8,7 @@ from typing import Any
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session, selectinload
 
+from app.core.config import get_settings
 from app.core.errors import ConflictError, DomainValidationError, NotFoundError
 from app.core.time import local_today, utcnow
 from app.ml.feature_builder import build_contexts
@@ -57,8 +58,10 @@ def profile_view(db: Session, student: StudentProfile) -> dict[str, Any]:
         "notify_email": student.notify_email, "notify_whatsapp": student.notify_whatsapp, "phone": student.phone,
         "onboarding_step": student.onboarding_step, "onboarding_completed_at": student.onboarding_completed_at,
         "previous_performance": [{"id": p.id, "semester": p.semester, "sgpa": p.sgpa, "percentage": p.percentage,
-                                  "backlogs": p.backlogs} for p in previous],
+                                  "backlogs": p.backlogs, "source": p.source} for p in previous],
         "referral_code": user.referral_code, "referrals": referrals,
+        "college": {"enabled": get_settings().college_enabled, "linked": student.prn is not None, "prn": student.prn,
+                    "linked_at": student.college_linked_at, "synced_at": student.college_synced_at},
     }
 
 
@@ -76,6 +79,8 @@ def update_profile(db: Session, student: StudentProfile, changes: dict[str, Any]
 
 
 def join_class(db: Session, student: StudentProfile, class_section_id: int, roll_number: str) -> None:
+    if student.prn is not None:
+        raise ConflictError("Your class comes from your college record.", details={"managed_by": "college"})
     cls = db.get(ClassSection, class_section_id)
     if cls is None:
         raise NotFoundError("Class not found.")

@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% block title %}Sign in{% endblock %}
+{% block content %}
+<div class="hero">
+  <section>
+    <h1>{{ institution }} — campus portals</h1>
+    <p class="muted">One sign-in for the college's systems of record. Teachers take attendance and enter marks here,
+      students submit assignments here, and connected apps such as Kairos receive the data automatically.</p>
+    <div class="grid" style="margin-top:18px">
+      <div class="card portal-card">
+        <div class="icon">SIS</div>
+        <div><h3>Student Information System</h3>
+          <p class="muted small">Live lecture check-in with a code or QR, attendance registers, unit-test and lab marks
+            (grid or spreadsheet import), semester results.</p></div>
+      </div>
+      <div class="card portal-card">
+        <div class="icon">AP</div>
+        <div><h3>Assignment Portal</h3>
+          <p class="muted small">Teachers publish assignments and quizzes; students submit online. Quizzes are graded
+            automatically, late work is flagged automatically.</p></div>
+      </div>
+    </div>
+  </section>
+  <section class="card">
+    <h2>Sign in</h2>
+    <form method="post" action="/login">
+      <input type="hidden" name="csrf" value="{{ csrf }}">
+      <input type="hidden" name="next" value="{{ next or '' }}">
+      <div class="field"><label for="email">College email</label>
+        <input id="email" type="email" name="email" value="{{ email or '' }}" autocomplete="username" required></div>
+      <div class="field"><label for="password">Password</label>
+        <input id="password" type="password" name="password" autocomplete="current-password" required></div>
+      <button class="btn" type="submit">Sign in</button>
+    </form>
+    {% if dev_mode %}
+    <hr style="border:0;border-top:1px solid var(--line);margin:18px 0">
+    <p class="small muted">Development demo accounts (fictional people; password from <span class="mono">CAMPUS_SEED_DEMO_PASSWORD</span>):</p>
+    <table class="demo-accounts">
+      <tr><td>Teacher (OS, mentor TE-COMP-A)</td><td class="mono">meera.deshpande@faculty.example.com</td></tr>
+      <tr><td>Student</td><td class="mono">priya.sharma@student.example.com</td></tr>
+      <tr><td>Student (not on Kairos yet)</td><td class="mono">rohan.patil@student.example.com</td></tr>
+      <tr><td>ERP admin</td><td class="mono">admin@campus.example.com</td></tr>
+    </table>
+    <p class="small" style="margin-top:10px"><a href="/dev/mailbox">Development mailbox</a> — verification codes land here.</p>
+    {% endif %}
+  </section>
+</div>
+{% endblock %}

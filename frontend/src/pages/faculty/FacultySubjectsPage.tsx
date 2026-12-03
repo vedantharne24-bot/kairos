@@ -1,17 +1,18 @@
 import { useQuery } from "@tanstack/react-query";
 import { motion } from "framer-motion";
-import { BookOpen, CalendarDays } from "lucide-react";
+import { CalendarDays } from "lucide-react";
 import { Bar, BarChart, CartesianGrid, Cell, LabelList, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { RiskBar } from "@/charts/RiskBar";
 import { PageHeader } from "@/components/PageHeader";
 import { Tag } from "@/components/ui/Badge";
 import { Card, CardHeader } from "@/components/ui/Card";
-import { EmptyState, ErrorState, PageSkeleton, Skeleton } from "@/components/ui/States";
+import { ErrorState, PageSkeleton, Skeleton } from "@/components/ui/States";
 import { useChartColors } from "@/hooks/useChartColors";
 import { facultyApi } from "@/services/endpoints";
 import type { SubjectAnalytics } from "@/services/types";
 import { CATEGORY_LABEL, fullDate, num, pct, prob } from "@/utils/format";
 import { FacultyFilters } from "./FacultyFilters";
+import { NoClassesYet } from "./NoClassesYet";
 import { useFacultyScope } from "./useFacultyScope";
 
 function AverageBars({ subjects }: { subjects: SubjectAnalytics[] }) {
@@ -58,7 +59,7 @@ export default function FacultySubjectsPage() {
   });
   if (scope.classes.isLoading) return <PageSkeleton />;
   if (scope.classes.error) return <ErrorState error={scope.classes.error} onRetry={() => scope.classes.refetch()} />;
-  if (!scope.classes.data?.length) return <EmptyState icon={<BookOpen className="size-5" />} title="No classes assigned yet" />;
+  if (!scope.classes.data?.length) return <NoClassesYet />;
   const data = subjects.data ?? [];
   return (
     <div>

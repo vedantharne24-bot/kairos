@@ -1,0 +1,76 @@
+{% extends "base.html" %}
+{% block title %}Lecture · {{ session.offering.course.code }}{% endblock %}
+{% block content %}
+{% set o = session.offering %}
+<div class="pagehead">
+  <div><div class="crumbs"><a href="/sis">My courses</a> / <a href="/sis/offerings/{{ o.id }}">{{ o.course.code }} · {{ o.class_section.code }}</a></div>
+    <h1>{{ o.course.name }} — {{ session.held_on|date }}</h1>
+    <div class="muted small">{{ session.topic or 'Lecture' }}</div></div>
+  {% if session.is_open %}
+  <form method="post" action="/sis/sessions/{{ session.id }}/close" onsubmit="return confirm('Close the lecture? Students who have not checked in will be marked absent.')">
+    <input type="hidden" name="csrf" value="{{ csrf }}"><button class="btn danger">Close lecture</button></form>
+  {% else %}<span class="badge grey">Closed {{ session.closed_at|local('%I:%M %p') }}</span>{% endif %}
+</div>
+<div class="live">
+  {% if session.is_open %}
+  <section class="card" aria-live="polite">
+    <h2>Show this to the class</h2>
+    <p class="muted small">Students open <b>Student Information System → Check in</b> and type the code, or scan the QR.</p>
+    <div class="code" id="code">{{ session.checkin_code }}</div>
+    {% if qr %}<div class="qr">{{ qr|safe }}</div>{% endif %}
+    <p class="small muted" style="text-align:center">Code expires in <b id="expires">…</b></p>
+    <form method="post" action="/sis/sessions/{{ session.id }}/code" style="text-align:center"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="btn small secondary">New code</button></form>
+    <div class="stats" style="justify-content:center"><div class="stat"><span class="small muted">Checked in</span><b><span id="count">{{ marks.values()|selectattr('present')|list|length }}</span>/{{ students|length }}</b></div></div>
+  </section>
+  {% endif %}
+  <section class="card" style="{{ '' if session.is_open else 'grid-column:1/-1' }}">
+    <h2>{{ 'Roster' if session.is_open else 'Correct attendance' }}</h2>
+    <p class="muted small">{% if session.is_open %}Ticks appear as students check in. You can also tick students yourself and save — that closes the lecture.{% else %}Change a mark and save; connected apps update automatically.{% endif %}</p>
+    <form method="post" action="/sis/sessions/{{ session.id }}/roster">
+      <input type="hidden" name="csrf" value="{{ csrf }}">
+      <div class="table-wrap"><table>
+        <thead><tr><th>Present</th><th>Roll</th><th>Student</th><th>How</th></tr></thead>
+        <tbody>
+        {% for s in students %}{% set m = marks.get(s.id) %}
+          <tr><td><input type="checkbox" name="present" value="{{ s.id }}" data-student="{{ s.id }}" aria-label="Present: {{ s.user.full_name }}" {{ 'checked' if m and m.present }}></td>
+            <td class="mono">{{ s.roll_no }}</td><td>{{ s.user.full_name }}</td>
+            <td class="small muted" data-how="{{ s.id }}">{% if m %}{{ {'code': 'Checked in', 'manual': 'Marked by teacher', 'auto': 'Absent (auto)'}[m.method] }}{% endif %}</td></tr>
+        {% endfor %}
+        </tbody>
+      </table></div>
+      <div class="actions" style="margin-top:12px"><button class="btn">{{ 'Save and close lecture' if session.is_open else 'Save corrections' }}</button></div>
+    </form>
+  </section>
+</div>
+{% endblock %}
+{% block scripts %}
+{% if session.is_open %}
+<script>
+(() => {
+  const touched = new Set();
+  document.querySelectorAll('input[data-student]').forEach(cb => cb.addEventListener('change', () => touched.add(cb.dataset.student)));
+  let expires = 0;
+  const tick = () => { const el = document.getElementById('expires'); if (el) el.textContent = expires > 0 ? `${Math.floor(expires / 60)}:${String(expires % 60).padStart(2, '0')}` : 'now — make a new code'; };
+  async function poll() {
+    try {
+      const r = await fetch('/sis/sessions/{{ session.id }}/live.json', { credentials: 'same-origin' });
+      if (!r.ok) return;
+      const d = await r.json();
+      if (!d.open) { location.reload(); return; }
+      document.getElementById('count').textContent = d.count;
+      document.getElementById('code').textContent = d.code || '';
+      expires = d.expires_in;
+      d.present.forEach(id => {
+        const cb = document.querySelector(`input[data-student="${id}"]`);
+        if (cb && !touched.has(String(id))) cb.checked = true;
+        const how = document.querySelector(`[data-how="${id}"]`);
+        if (how && !how.textContent.trim()) how.textContent = 'Checked in';
+      });
+    } catch (e) { /* offline: try again next tick */ }
+  }
+  setInterval(() => { if (expires > 0) expires -= 1; tick(); }, 1000);
+  poll(); setInterval(poll, 4000);
+})();
+</script>
+{% endif %}
+{% endblock %}

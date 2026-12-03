@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block title %}{{ offering.course.code }} assignments{% endblock %}
+{% block content %}
+<div class="pagehead">
+  <div><div class="crumbs"><a href="/lms">Assignment Portal</a> / {{ offering.class_section.code }}</div>
+    <h1>{{ offering.course.name }}</h1><div class="muted small">{{ students }} students</div></div>
+  <a class="btn" href="/lms/offerings/{{ offering.id }}/new">New assignment</a>
+</div>
+<div class="card table-wrap">
+  <table>
+    <thead><tr><th>Assignment</th><th>Type</th><th>Due</th><th class="num">Submitted</th><th class="num">Late</th><th class="num">Graded</th><th></th></tr></thead>
+    <tbody>
+    {% for r in rows %}{% set a = r.a %}
+      <tr><td>{{ a.title }}{% if a.unit_no %}<div class="small muted">Unit {{ a.unit_no }}</div>{% endif %}</td>
+        <td><span class="badge {{ 'ok' if a.kind == 'quiz' else 'grey' }}">{{ 'Quiz · auto-graded' if a.kind == 'quiz' else 'Submission' }}</span></td>
+        <td>{{ a.due_at|local('%d %b, %I:%M %p') }}{% if a.due_at < now %}<div class="small muted">closed</div>{% endif %}</td>
+        <td class="num">{{ r.submitted }}/{{ students }}</td><td class="num">{{ r.late }}</td><td class="num">{{ r.graded }}/{{ r.submitted }}</td>
+        <td><a class="btn small secondary" href="/lms/assignments/{{ a.id }}">{{ 'Results' if a.kind == 'quiz' else 'Grade' }}</a></td></tr>
+    {% else %}<tr><td colspan="7" class="empty">No assignments yet.</td></tr>{% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

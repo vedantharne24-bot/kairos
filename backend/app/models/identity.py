@@ -89,6 +89,10 @@ class StudentProfile(TimestampMixin, Base):
     onboarding_step: Mapped[int] = mapped_column(Integer, default=0)
     onboarding_completed_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
     last_daily_check_on: Mapped[date | None] = mapped_column(Date, nullable=True)
+    # College ERP link: set once the student proves ownership of the PRN (emailed one-time code).
+    prn: Mapped[str | None] = mapped_column(String(20), unique=True, nullable=True)
+    college_linked_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+    college_synced_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
 
     user: Mapped[User] = relationship(back_populates="student_profile")
     class_section: Mapped["ClassSection | None"] = relationship()
@@ -97,6 +101,10 @@ class StudentProfile(TimestampMixin, Base):
     @property
     def study_day_list(self) -> list[str]:
         return [d for d in self.study_days.split(",") if d]
+
+    @property
+    def college_linked(self) -> bool:
+        return self.prn is not None
 
 
 class FacultyProfile(TimestampMixin, Base):
@@ -107,6 +115,7 @@ class FacultyProfile(TimestampMixin, Base):
     employee_code: Mapped[str | None] = mapped_column(String(30), unique=True, nullable=True)
     department: Mapped[str] = mapped_column(String(120), default="")
     designation: Mapped[str] = mapped_column(String(80), default="")
+    college_linked_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
 
     user: Mapped[User] = relationship(back_populates="faculty_profile")
     assignments: Mapped[list["FacultyClass"]] = relationship(back_populates="faculty", cascade="all, delete-orphan")
@@ -123,6 +132,7 @@ class FacultyClass(Base):
     class_section_id: Mapped[int] = mapped_column(ForeignKey("class_sections.id", ondelete="CASCADE"), index=True)
     subject_id: Mapped[int | None] = mapped_column(ForeignKey("subjects.id", ondelete="CASCADE"), nullable=True)
     role: Mapped[FacultyRole] = mapped_column(str_enum(FacultyRole, "faculty_role"), default=FacultyRole.MENTOR)
+    source: Mapped[str] = mapped_column(String(10), default="manual", server_default="manual")
 
     faculty: Mapped[FacultyProfile] = relationship(back_populates="assignments")
     class_section: Mapped["ClassSection"] = relationship()

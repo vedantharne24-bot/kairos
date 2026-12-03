@@ -6,6 +6,8 @@ from app.api.routes import (
     alerts,
     analytics,
     auth,
+    college,
+    college_signup,
     meta,
     ml,
     predictions,
@@ -17,5 +19,5 @@ from app.api.routes import (
 
 api_router = APIRouter()
 for module in (auth, meta, students, academic_data, predictions, recommendations, study_plans, alerts, reports,
-               analytics, ml, admin):
+               analytics, ml, admin, college, college_signup):
     api_router.include_router(module.router)

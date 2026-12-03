@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% block title %}My courses{% endblock %}
+{% block content %}
+<div class="pagehead">
+  <div><div class="crumbs">Student Information System</div><h1>Good to see you, {{ user.full_name }}</h1>
+    <p class="muted">Start a lecture and students check themselves in — absentees are recorded automatically when you close it.</p></div>
+  <span class="badge grey">Staff ID {{ staff.staff_id }}</span>
+</div>
+<div class="grid cols-2">
+  {% for c in cards %}
+  {% set o = c.offering %}
+  <div class="card">
+    <div class="actions" style="justify-content:space-between">
+      <div><h2 style="margin:0">{{ o.course.name }}</h2><div class="muted small">{{ o.course.code }} · {{ o.class_section.code }} · {{ c.students }} students</div></div>
+      {% if c.open %}<a class="badge ok pulse" href="/sis/sessions/{{ c.open.id }}">Lecture open</a>{% endif %}
+    </div>
+    <div class="stats">
+      <div class="stat"><span class="small muted">Lectures held</span><b>{{ c.held }}</b></div>
+      <div class="stat"><span class="small muted">Average attendance</span><b>{{ c.avg|num }}{% if c.avg is not none %}%{% endif %}</b></div>
+      <div class="stat"><span class="small muted">Below 75%</span><b>{{ c.below }}</b></div>
+      <div class="stat"><span class="small muted">Exam</span><b style="font-size:1rem">{{ o.exam_date|date('%d %b') }}</b></div>
+    </div>
+    <div class="actions" style="margin-top:14px">
+      {% if c.open %}
+        <a class="btn" href="/sis/sessions/{{ c.open.id }}">Continue lecture</a>
+      {% else %}
+        <form method="post" action="/sis/offerings/{{ o.id }}/sessions"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="btn">Start today's lecture</button></form>
+      {% endif %}
+      <a class="btn secondary" href="/sis/offerings/{{ o.id }}">Attendance register</a>
+      <a class="btn secondary" href="/sis/offerings/{{ o.id }}?tab=marks">Marks</a>
+    </div>
+  </div>
+  {% else %}
+  <div class="card empty">You are not teaching any course this semester.</div>
+  {% endfor %}
+</div>
+{% if classes %}
+<h2 style="margin-top:26px">Classes you mentor</h2>
+<div class="grid cols-3">
+  {% for cls in classes %}
+  <a class="card" href="/sis/classes/{{ cls.id }}"><h3>{{ cls.code }}</h3><div class="muted small">{{ cls.name }}</div></a>
+  {% endfor %}
+</div>
+{% endif %}
+{% endblock %}

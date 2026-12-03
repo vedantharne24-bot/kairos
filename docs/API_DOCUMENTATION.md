@@ -181,7 +181,41 @@ another student's record IDs return `404`.
 | `PATCH` | `/admin/class-subjects/{class_subject_id}` | admin | Set a subject's exam date / planned lectures for a class (drives countdowns, urgency and plans). |
 | `GET` | `/admin/faculty` | admin | Faculty |
 | `POST` | `/admin/faculty-assignments` | admin | Grant a faculty member access to a class (whole class = mentor; one subject = subject teacher). |
-| `DELETE` | `/admin/faculty-assignments/{assignment_id}` | admin | Unassign Faculty |
+| `DELETE` | `/admin/faculty-assignments/{assignment_id}` | admin | Remove a manual grant (timetable-driven access returns 409). |
+| `GET` | `/admin/integration` | admin | College ERP connection, linked counts, change-feed cursor, last check and the recent sync audit trail. |
+| `POST` | `/admin/integration/sync` | admin | Run a sync now: `{"mode": "changes"}` drains the change feed, `{"mode": "full"}` re-imports everyone. |
+
+### college
+
+When a college ERP is connected (`COLLEGE_API_URL` + `COLLEGE_API_KEY`), academic records are imported, not entered. Writes to
+college-managed data for a linked student (assessments, attendance, assignments, enrolment, previous results, prerequisite
+marks, class) return **409** with `details.managed_by = "college"`; exam-date edits and removal of timetable access return
+409 for admins.
+
+**Student sign-up through the college** (the only way to create a student account while a college is connected —
+`POST /auth/register` with `role: "student"` then returns 403 with `details.college_signup = true`):
+
+| Method | Path | Access | Description |
+|---|---|---|---|
+| `GET` | `/meta/college` | public | `{enabled, institution}` — whether students sign up with their PRN. |
+| `POST` | `/auth/register/college/start` | public (rate-limited) | `{prn, full_name}` → if they match a college record, a one-time code goes to the college email; returns `{challenge_id, sent_to (masked), expires_in_seconds}`. 404 if not in the records, 409 (`details.sign_in`) if that PRN already has an account. |
+| `POST` | `/auth/register/college/verify` | public (rate-limited) | `{challenge_id, code, password, referral_code?}` → creates the account **with the college email and name from the ERP**, links the PRN, imports every record, and signs in (same response and refresh cookie as `/auth/login`). The password is checked before the code is spent; if the import fails the account is not created. |
+
+**Linking and sync for signed-in accounts:**
+
+| Method | Path | Access | Description |
+|---|---|---|---|
+| `GET` | `/college/status` | any signed-in user | `{enabled, institution, linked, identifier, linked_at, synced_at}` |
+| `POST` | `/college/link/start` | student, faculty | `{identifier, full_name}` (PRN or staff ID). The college emails a one-time code; returns `{challenge_id, sent_to (masked), expires_in_seconds}`. 404 if no record matches the name and ID. |
+| `POST` | `/college/link/verify` | student, faculty | `{challenge_id, code}` → links the account and imports everything; returns `{status, imported}` (subjects, assessments, snapshots, assignments, results, topics rated, whether the prediction was recalculated). 409 if the PRN or staff ID is already linked. |
+| `POST` | `/college/sync` | student, faculty | Pull the latest records now (normally automatic). Rate-limited. |
+| `POST` | `/integrations/college/webhook` | college (HMAC) | `X-Campus-Timestamp` + `X-Campus-Signature: sha256=HMAC(secret, "<ts>.<body>")`. 202, then the change feed is processed in the background. 401 if unsigned, stale (more than 5 min) or forged. |
+
+`GET /ready` returns 503 until the model has been warmed up after a restart (the first SHAP explanation compiles code), then
+200. Use it for load-balancer readiness. `GET /health` is liveness.
+
+The college side of the contract (`/api/v1` on the ERP, header `X-API-Key`) is documented at http://localhost:8100/api/docs
+and summarised in [`college/README.md`](../college/README.md).
 
 ## Examples
 

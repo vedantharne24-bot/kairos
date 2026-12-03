@@ -1,9 +1,10 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { AnimatePresence, motion } from "framer-motion";
-import { ArrowLeft, ArrowRight, Bell, BookOpen, CalendarClock, Check, Cpu, GraduationCap, Lock, Sparkles } from "lucide-react";
+import { ArrowLeft, ArrowRight, Bell, BookOpen, Building2, CalendarClock, Check, Cpu, Database, GraduationCap, Lock, Sparkles } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { SubjectEditor } from "@/components/academic/SubjectEditor";
+import { CollegeLinkForm, CollegeTag, useCollegeStatus } from "@/components/college/College";
 import { Logo } from "@/components/brand/Logo";
 import { Tag } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
@@ -18,12 +19,20 @@ import { ApiError } from "@/services/api";
 import { academicApi, metaApi, studentApi } from "@/services/endpoints";
 import type { Profile, SubjectData } from "@/services/types";
 import { cn } from "@/utils/cn";
-import { CATEGORY_LABEL, fullDate } from "@/utils/format";
+import { CATEGORY_LABEL, fullDate, pct } from "@/utils/format";
 
 const STEPS = [
   { key: "profile", label: "Profile", icon: GraduationCap },
   { key: "subjects", label: "Subjects", icon: BookOpen },
   { key: "data", label: "Academic data", icon: Cpu },
+  { key: "preferences", label: "Preferences", icon: CalendarClock },
+  { key: "review", label: "Review", icon: Sparkles },
+];
+
+/** When the institution's college ERP is connected, records are imported instead of typed in. */
+const COLLEGE_STEPS = [
+  { key: "college", label: "College record", icon: Building2 },
+  { key: "imported", label: "Your records", icon: Database },
   { key: "preferences", label: "Preferences", icon: CalendarClock },
   { key: "review", label: "Review", icon: Sparkles },
 ];
@@ -263,6 +272,94 @@ function DataStep({ onBack, onDone }: { onBack: () => void; onDone: () => void }
   );
 }
 
+/* -------- College flow, step 1: link the college record -------- */
+function CollegeStep({ profile, institution, onDone }: { profile: Profile; institution: string | null; onDone: () => void }) {
+  const name = institution ?? "your college";
+  return (
+    <div>
+      <h2 className="display text-[36px] leading-tight text-ink">Connect your college record.</h2>
+      <p className="mt-2 max-w-2xl text-muted">
+        {name} already keeps your attendance, marks, assignments and results. Link once with your name and PRN — Kairos imports everything and keeps it up to
+        date automatically. There's nothing to type in.
+      </p>
+      <div className="mt-8">
+        <CollegeLinkForm role="student" defaultName={profile.full_name} institution={institution} onLinked={() => onDone()} />
+      </div>
+      <p className="mt-8 border-t border-line pt-4 text-[12px] text-faint">
+        Kairos works from {name}'s records. If yours can't be found, ask the college office to check your PRN and name.
+      </p>
+    </div>
+  );
+}
+
+/* -------- College flow, step 2: what was imported -------- */
+function ImportedStep({ profile, onDone }: { profile: Profile; onDone: () => void }) {
+  const toast = useToast();
+  const { data: subjects = [], isLoading } = useQuery({ queryKey: ["academic", "subjects"], queryFn: academicApi.subjects });
+  const [target, setTarget] = useState(profile.target_score);
+  const previous = profile.previous_performance.at(-1);
+  const save = useMutation({
+    mutationFn: () => studentApi.updateProfile({ target_score: target, onboarding_step: 3 }),
+    onSuccess: onDone,
+    onError: (err) => toast.error("Couldn't save", err instanceof ApiError ? err.message : undefined),
+  });
+  return (
+    <div>
+      <h2 className="display text-[36px] leading-tight text-ink">Here's what your college shared.</h2>
+      <p className="mt-2 text-muted">
+        {profile.class_section?.name} · roll {profile.roll_number} · PRN <span className="font-mono">{profile.college.prn}</span>
+        {previous && <> · semester {previous.semester} SGPA {previous.sgpa ?? "—"}</>}
+      </p>
+      {isLoading ? (
+        <Skeleton className="mt-8 h-64" />
+      ) : (
+        <ul className="mt-8 grid gap-3 sm:grid-cols-2">
+          {subjects.map((s) => (
+            <li key={s.subject.id} className="rounded-2xl border border-line bg-surface p-4">
+              <div className="flex items-start justify-between gap-2">
+                <span className="min-w-0">
+                  <span className="block truncate text-[14px] font-medium text-ink">{s.subject.name}</span>
+                  <span className="block text-[11px] text-faint">{s.exam_date ? `Exam ${fullDate(s.exam_date)}` : s.subject.code}</span>
+                </span>
+                <CollegeTag label="Synced" />
+              </div>
+              <dl className="mt-3 grid grid-cols-3 gap-2 text-[12px]">
+                <div>
+                  <dt className="eyebrow text-[9px]">Attendance</dt>
+                  <dd className={cn("numeric", (s.features.attendance_pct ?? 100) < 75 ? "text-ember" : "text-ink")}>
+                    {s.attendance ? `${s.attendance.attended}/${s.attendance.held}` : "—"}
+                  </dd>
+                </div>
+                <div>
+                  <dt className="eyebrow text-[9px]">Internal</dt>
+                  <dd className="numeric text-ink">{pct(s.features.internal_pct ?? null)}</dd>
+                </div>
+                <div>
+                  <dt className="eyebrow text-[9px]">Assignments</dt>
+                  <dd className="numeric text-ink">{s.assignments ? `${s.assignments.completed}/${s.assignments.total}` : "—"}</dd>
+                </div>
+              </dl>
+            </li>
+          ))}
+        </ul>
+      )}
+      <p className="mt-4 text-[12px] text-faint">Wrong somewhere? Ask your teacher to correct it in the college system — Kairos picks the change up automatically.</p>
+      <div className="mt-6">
+        <Slider
+          label="Your target score per subject"
+          value={target}
+          min={40}
+          max={100}
+          onChange={setTarget}
+          format={(v) => `${v}/100`}
+          hint="Kairos measures your gap to this target when ranking what to work on first."
+        />
+      </div>
+      <StepNav step={0} onBack={() => undefined} onNext={() => save.mutate()} loading={save.isPending} nextLabel="Looks right — continue" />
+    </div>
+  );
+}
+
 /* -------- Step 4: preferences -------- */
 function PreferencesStep({ profile, onBack, onDone }: { profile: Profile; onBack: () => void; onDone: () => void }) {
   const toast = useToast();
@@ -347,7 +444,7 @@ function PreferencesStep({ profile, onBack, onDone }: { profile: Profile; onBack
 /* -------- Step 5: review & generate -------- */
 const PIPELINE = ["Reading your academic records", "Building model features", "Running the prediction model", "Explaining every factor (SHAP)", "Ranking your next best actions"];
 
-function ReviewStep({ onBack }: { onBack: () => void }) {
+function ReviewStep({ onBack, college = false }: { onBack: () => void; college?: boolean }) {
   const { markOnboarded } = useAuth();
   const queryClient = useQueryClient();
   const toast = useToast();
@@ -430,7 +527,9 @@ function ReviewStep({ onBack }: { onBack: () => void }) {
       </ul>
       {missing.length > 0 && (
         <p className="mt-4 rounded-xl border border-amber/30 bg-amber-soft px-4 py-3 text-[13px] text-amber">
-          {missing.length} subject{missing.length > 1 ? "s have" : " has"} incomplete data. You'll get a prediction anyway, marked with lower reliability.
+          {college
+            ? "Your self-study time isn't known yet — it's the one thing your college can't see. Kairos learns it as you complete study-plan sessions (or add an estimate on Academic data). Until then the prediction is marked with lower reliability."
+            : `${missing.length} subject${missing.length > 1 ? "s have" : " has"} incomplete data. You'll get a prediction anyway, marked with lower reliability.`}
         </p>
       )}
       <div className="mt-8 flex items-center justify-between gap-3 border-t border-line pt-6">
@@ -449,12 +548,18 @@ export default function OnboardingPage() {
   const { logout } = useAuth();
   const navigate = useNavigate();
   const { data: profile, isLoading, error, refetch } = useQuery({ queryKey: ["profile"], queryFn: studentApi.profile });
+  const { data: college } = useCollegeStatus();
   const [step, setStep] = useState<number | null>(null);
+  const collegeMode = !!profile?.college.enabled;
+  const steps = collegeMode ? COLLEGE_STEPS : STEPS;
 
   useEffect(() => {
     if (profile && step === null) {
-      const resume = profile.class_section ? Math.min(Math.max(profile.onboarding_step, 1), 4) : 0;
-      setStep(resume);
+      if (profile.college.enabled) {
+        setStep(!profile.college.linked ? 0 : profile.onboarding_step >= 4 ? 3 : 1);
+      } else {
+        setStep(profile.class_section ? Math.min(Math.max(profile.onboarding_step, 1), 4) : 0);
+      }
     }
   }, [profile, step]);
 
@@ -477,9 +582,9 @@ export default function OnboardingPage() {
         </div>
       </header>
       <main className="relative mx-auto max-w-5xl px-5 pb-20 sm:px-8">
-        <p className="eyebrow mb-4">Onboarding · step {(step ?? 0) + 1} of {STEPS.length}</p>
-        <ol className="mb-8 grid grid-cols-5 gap-2" aria-label="Onboarding progress">
-          {STEPS.map((s, i) => (
+        <p className="eyebrow mb-4">Onboarding · step {(step ?? 0) + 1} of {steps.length}</p>
+        <ol className="mb-8 grid gap-2" style={{ gridTemplateColumns: `repeat(${steps.length}, minmax(0, 1fr))` }} aria-label="Onboarding progress">
+          {steps.map((s, i) => (
             <li key={s.key} aria-current={i === step ? "step" : undefined}>
               <div className="h-1 overflow-hidden rounded-full bg-surface-3">
                 <motion.div className="h-full bg-signal-line" initial={false} animate={{ width: step !== null && i <= step ? "100%" : "0%" }} transition={{ duration: 0.5 }} />
@@ -495,12 +600,25 @@ export default function OnboardingPage() {
             error ? <ErrorState error={error} onRetry={() => refetch()} /> : <Skeleton className="h-96" />
           ) : (
             <AnimatePresence mode="wait">
-              <motion.div key={step} initial={{ opacity: 0, x: 24 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -24 }} transition={{ duration: 0.3, ease: [0.16, 1, 0.3, 1] }}>
+              <motion.div key={`${collegeMode}-${step}`} initial={{ opacity: 0, x: 24 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -24 }} transition={{ duration: 0.3, ease: [0.16, 1, 0.3, 1] }}>
+                {collegeMode ? (
+                  <>
+                    {step === 0 && profile && (
+                      <CollegeStep profile={profile} institution={college?.institution ?? null} onDone={() => go(1)} />
+                    )}
+                    {step === 1 && profile && <ImportedStep profile={profile} onDone={() => go(2)} />}
+                    {step === 2 && profile && <PreferencesStep profile={profile} onBack={() => go(1)} onDone={() => go(3)} />}
+                    {step === 3 && <ReviewStep onBack={() => go(2)} college />}
+                  </>
+                ) : (
+                  <>
                 {step === 0 && profile && <ProfileStep profile={profile} onDone={() => go(1)} />}
                 {step === 1 && <SubjectsStep onBack={() => go(0)} onDone={() => { studentApi.updateProfile({ onboarding_step: 2 }); go(2); }} />}
                 {step === 2 && <DataStep onBack={() => go(1)} onDone={() => { studentApi.updateProfile({ onboarding_step: 3 }); go(3); }} />}
                 {step === 3 && profile && <PreferencesStep profile={profile} onBack={() => go(2)} onDone={() => go(4)} />}
                 {step === 4 && <ReviewStep onBack={() => go(3)} />}
+                  </>
+                )}
               </motion.div>
             </AnimatePresence>
           )}

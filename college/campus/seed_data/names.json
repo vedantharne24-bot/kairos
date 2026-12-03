@@ -1,0 +1,11 @@
+{
+  "_comment": "Name parts for generating FICTIONAL demo students. Any resemblance to real people is coincidental.",
+  "first": ["Aarav", "Aditi", "Akash", "Ananya", "Arjun", "Bhakti", "Chinmay", "Devika", "Esha", "Gaurav", "Harsh", "Ishita",
+            "Jay", "Kavya", "Kunal", "Mansi", "Neha", "Nikhil", "Omkar", "Pooja", "Pranav", "Rhea", "Rohan", "Sakshi",
+            "Sanket", "Shreya", "Siddharth", "Sneha", "Tanvi", "Tejas", "Vaishnavi", "Varun", "Yash", "Riya", "Atharva",
+            "Isha", "Parth", "Mihir", "Anushka", "Aniket", "Gauri", "Hrishikesh", "Ketaki", "Madhura", "Nachiket",
+            "Ojas", "Prachi", "Rutuja", "Saurabh", "Tanmay", "Urvi", "Vedika", "Yogesh", "Aditya", "Bhavana", "Chaitanya"],
+  "last": ["Kulkarni", "Deshmukh", "Patil", "Joshi", "Pawar", "Shinde", "Gokhale", "Bhosale", "Jadhav", "Kale", "More",
+           "Naik", "Rao", "Iyer", "Mehta", "Shah", "Gupta", "Verma", "Nair", "Menon", "Chavan", "Salunkhe", "Apte",
+           "Karve", "Phadke", "Sawant", "Thakur", "Wagh", "Datar", "Bapat", "Ranade", "Godbole", "Mahajan", "Lele"]
+}

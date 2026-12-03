@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { ArrowRight, Users } from "lucide-react";
+import { ArrowRight } from "lucide-react";
 import { Link } from "react-router-dom";
 import { Area, CartesianGrid, ComposedChart, Legend, Line, LineChart, ReferenceLine, ResponsiveContainer, Scatter, ScatterChart, Tooltip, XAxis, YAxis, ZAxis } from "recharts";
 import { RiskBar } from "@/charts/RiskBar";
@@ -7,12 +7,13 @@ import { PageHeader } from "@/components/PageHeader";
 import { MetricTile } from "@/components/domain/MetricTile";
 import { RiskPill } from "@/components/ui/Badge";
 import { Card, CardHeader } from "@/components/ui/Card";
-import { EmptyState, ErrorState, PageSkeleton, Skeleton } from "@/components/ui/States";
+import { ErrorState, PageSkeleton, Skeleton } from "@/components/ui/States";
 import { useChartColors } from "@/hooks/useChartColors";
 import { facultyApi } from "@/services/endpoints";
 import type { DistributionPoint, TrendPoint } from "@/services/types";
 import { num, pct, relativeTime, shortDate } from "@/utils/format";
 import { FacultyFilters } from "./FacultyFilters";
+import { NoClassesYet } from "./NoClassesYet";
 import { useFacultyScope } from "./useFacultyScope";
 
 function ClassTrend({ points }: { points: TrendPoint[] }) {
@@ -141,7 +142,7 @@ export default function FacultyOverviewPage() {
   if (scope.classes.isLoading) return <PageSkeleton />;
   if (scope.classes.error) return <ErrorState error={scope.classes.error} onRetry={() => scope.classes.refetch()} />;
   if (!scope.classes.data?.length) {
-    return <EmptyState icon={<Users className="size-5" />} title="No classes assigned yet" description="An administrator links faculty to classes. Once you're assigned, class analytics appear here." />;
+    return <NoClassesYet />;
   }
   const o = overview.data;
   return (

@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { CalendarDays, Check, KeyRound, Plus, School, Trash2, UserPlus } from "lucide-react";
 import { useState } from "react";
+import { CollegeTag } from "@/components/college/College";
 import { PageHeader } from "@/components/PageHeader";
 import { Tag } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
@@ -19,7 +20,7 @@ function useInvalidate() {
   return () => queryClient.invalidateQueries({ queryKey: ["admin"] });
 }
 
-function CurriculumRow({ entry }: { entry: CurriculumEntry }) {
+function CurriculumRow({ entry, managed }: { entry: CurriculumEntry; managed: boolean }) {
   const toast = useToast();
   const invalidate = useInvalidate();
   const [date, setDate] = useState(entry.exam_date ?? "");
@@ -35,6 +36,23 @@ function CurriculumRow({ entry }: { entry: CurriculumEntry }) {
     },
     onError: (err) => toast.error("Couldn't save", err instanceof ApiError ? err.message : undefined),
   });
+  if (managed) {
+    return (
+      <tr className="border-b border-line last:border-0">
+        <th scope="row" className="py-2.5 pr-3 text-left font-normal">
+          <span className="block text-[13px] font-medium text-ink">{entry.name}</span>
+          <span className="flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-widest text-faint">
+            {entry.code} {entry.is_elective && <Tag tone="ice">elective</Tag>}
+          </span>
+        </th>
+        <td className="numeric py-2.5 pr-3 text-[13px] text-ink">{entry.exam_date ? fullDate(entry.exam_date) : "—"}</td>
+        <td className="numeric py-2.5 pr-3 text-[13px] text-ink">{entry.planned_lectures ?? "—"}</td>
+        <td className="py-2.5 text-right">
+          <CollegeTag label="Synced" />
+        </td>
+      </tr>
+    );
+  }
   return (
     <tr className="border-b border-line last:border-0">
       <th scope="row" className="py-2.5 pr-3 text-left font-normal">
@@ -110,7 +128,7 @@ function AssignForm({ cls, faculty }: { cls: AdminClass; faculty: AdminFaculty[]
   );
 }
 
-function ClassCard({ cls, faculty }: { cls: AdminClass; faculty: AdminFaculty[] }) {
+function ClassCard({ cls, faculty, managed }: { cls: AdminClass; faculty: AdminFaculty[]; managed: boolean }) {
   const toast = useToast();
   const invalidate = useInvalidate();
   const unassign = useMutation({
@@ -146,12 +164,15 @@ function ClassCard({ cls, faculty }: { cls: AdminClass; faculty: AdminFaculty[] 
               </thead>
               <tbody>
                 {cls.curriculum.map((entry) => (
-                  <CurriculumRow key={entry.id} entry={entry} />
+                  <CurriculumRow key={entry.id} entry={entry} managed={managed} />
                 ))}
               </tbody>
             </table>
           </div>
-          <p className="mt-2 text-[12px] text-faint">Exam dates drive countdowns, priority (urgency), study-plan scheduling and exam-approaching alerts.</p>
+          <p className="mt-2 text-[12px] text-faint">
+            Exam dates drive countdowns, priority (urgency), study-plan scheduling and exam-approaching alerts.
+            {managed && " They come from the college ERP's examination schedule and update automatically."}
+          </p>
         </div>
         <div>
           <p className="eyebrow mb-2 flex items-center gap-1.5">
@@ -166,13 +187,17 @@ function ClassCard({ cls, faculty }: { cls: AdminClass; faculty: AdminFaculty[] 
                     {link.subject_code ? `${link.subject_code} · subject teacher` : "Whole class · mentor"}
                   </span>
                 </span>
-                <button
-                  aria-label={`Remove ${link.faculty_name}'s access to ${cls.code}${link.subject_code ? ` ${link.subject_code}` : ""}`}
-                  className="rounded-lg p-1.5 text-faint hover:bg-ember-soft hover:text-ember"
-                  onClick={() => unassign.mutate(link.id)}
-                >
-                  <Trash2 className="size-3.5" />
-                </button>
+                {link.source === "college" ? (
+                  <CollegeTag label="Timetable" />
+                ) : (
+                  <button
+                    aria-label={`Remove ${link.faculty_name}'s access to ${cls.code}${link.subject_code ? ` ${link.subject_code}` : ""}`}
+                    className="rounded-lg p-1.5 text-faint hover:bg-ember-soft hover:text-ember"
+                    onClick={() => unassign.mutate(link.id)}
+                  >
+                    <Trash2 className="size-3.5" />
+                  </button>
+                )}
               </li>
             ))}
             {!cls.faculty.length && <li className="text-[13px] text-muted">No faculty can see this class yet.</li>}
@@ -187,6 +212,8 @@ function ClassCard({ cls, faculty }: { cls: AdminClass; faculty: AdminFaculty[] 
 export default function AdminClassesPage() {
   const classes = useQuery({ queryKey: ["admin", "classes"], queryFn: adminApi.classes });
   const faculty = useQuery({ queryKey: ["admin", "faculty"], queryFn: adminApi.faculty });
+  const integration = useQuery({ queryKey: ["admin", "integration"], queryFn: adminApi.integration });
+  const managed = !!integration.data?.enabled;
   if (classes.isLoading || faculty.isLoading) return <PageSkeleton />;
   if (classes.error || faculty.error) return <ErrorState error={classes.error ?? faculty.error} onRetry={() => { classes.refetch(); faculty.refetch(); }} />;
   const unassigned = (faculty.data ?? []).filter((f) => !f.assignments.length);
@@ -199,7 +226,11 @@ export default function AdminClassesPage() {
             Classes & <em>access</em>.
           </>
         }
-        description="Set exam dates for each class and decide which faculty can see which class. Faculty only ever see analytics for the classes granted here."
+        description={
+          managed
+            ? "Classes, exam dates and faculty access follow the college ERP automatically (timetable: mentors and subject teachers). You can still grant extra access by hand. Faculty only ever see analytics for the classes listed here."
+            : "Set exam dates for each class and decide which faculty can see which class. Faculty only ever see analytics for the classes granted here."
+        }
       />
       {unassigned.length > 0 && (
         <div className="mb-5 flex flex-wrap items-center gap-2 rounded-2xl border border-amber/30 bg-amber-soft px-4 py-3 text-[13px] text-amber">
@@ -211,7 +242,7 @@ export default function AdminClassesPage() {
       {classes.data?.length ? (
         <div className="space-y-5">
           {classes.data.map((cls) => (
-            <ClassCard key={cls.id} cls={cls} faculty={faculty.data ?? []} />
+            <ClassCard key={cls.id} cls={cls} faculty={faculty.data ?? []} managed={managed} />
           ))}
         </div>
       ) : (

@@ -11,6 +11,10 @@ flowchart TB
   faculty([Faculty]) --> spa
   admin([Administrator]) --> spa
   spa[React SPA] -- HTTPS JSON /api/v1 --> api[FastAPI API]
+  teacher([Teacher]) --> erp[College ERP<br/>SIS + Assignment Portal]
+  student -. check-in, submissions .-> erp
+  erp -- "signed webhook: changes available" --> api
+  api -- "API key: PRN records, change feed, identity challenges" --> erp
   api --> db[(MySQL 8)]
   api --> artifacts[(Model artifacts<br/>ml/models/&lt;version&gt;)]
   api -. SMTP .-> mail[(Email provider)]
@@ -22,6 +26,8 @@ flowchart TB
 * The **SPA** is static files (served by nginx in Docker) that talk only to `/api/v1`.
 * The **API** is stateless apart from the database and the in-memory model bundle; it can be scaled horizontally.
 * **Training** is an offline batch job. It writes versioned artifacts that the API registers and an administrator activates.
+* The **college ERP** is the system of record for academic data (a working demo lives in `college/`). Kairos never reads its
+  database — only its integration API — so the same design connects to a real institution's ERP/LMS. See §9.
 
 ## 2. Backend layering
 
@@ -101,7 +107,7 @@ Key rules:
 
 ## 5. Data model
 
-32 tables in five areas. Primary keys are surrogate integers; every relationship is a foreign key with an explicit
+34 tables in six areas (the sixth, `integration_state` + `sync_runs`, tracks the college sync — see §9). Primary keys are surrogate integers; every relationship is a foreign key with an explicit
 `ON DELETE` behaviour; CHECK constraints enforce domains (marks ≤ maximum, attended ≤ held, confidence 1–5, …).
 
 ```mermaid
@@ -207,3 +213,61 @@ src/
   A task queue (Celery/RQ/Cloud Tasks) is the next step if traffic grows.
 * Scheduled jobs (`python -m app.cli recalculate-all`, `weekly-reports`) are designed for cron / Cloud Scheduler.
 * Model updates: train → artifact appears in the registry → admin activates → new predictions record the new `model_version_id`.
+
+## 9. College ERP integration (automatic data)
+
+Teachers record attendance, marks and coursework once, in the college's own systems; Kairos never asks anyone to type them.
+
+```mermaid
+sequenceDiagram
+  autonumber
+  participant S as Student (Kairos)
+  participant K as Kairos API
+  participant C as College ERP
+  participant T as Teacher (college portal)
+  S->>K: name + PRN (POST /college/link/start)
+  K->>C: POST /identity/challenges (API key)
+  C-->>S: 6-digit code to the college email on record
+  S->>K: code (POST /college/link/verify)
+  K->>C: verify → GET /catalog, /students/{prn}, /students/{prn}/coursework
+  K->>K: import (idempotent) → onboarding → first prediction
+  T->>C: close lecture / save marks / grade / publish assignment
+  C->>C: change events (same transaction)
+  C-->>K: webhook "changes.available" (HMAC-SHA256, timestamped)
+  K->>C: GET /changes?after=cursor
+  K->>K: re-import affected students → meaningful change? → recalculate → alerts
+```
+
+**Linking (identity).** A PRN alone is not proof: the college emails a one-time code (10-minute expiry, 5 attempts, single
+use, rate-limited) to the address on file, and Kairos binds the challenge to the account that started it. One PRN maps to one
+Kairos account. Faculty link a staff ID the same way.
+
+**Import (`integrations/college/importer.py`).** Idempotent mapping onto the existing academic tables, tagged
+`source = "college"`:
+
+| College data | Kairos table | How |
+|---|---|---|
+| Courses, units, classes, offerings, exam dates, planned lectures | `subjects`, `topics`, `class_sections`, `class_subjects` | Upsert by code |
+| Enrolment | `student_subjects` | Active = enrolled at the college; dropped courses are deactivated |
+| Lecture-by-lecture attendance | `attendance_records` | Cumulative snapshot at the last lecture of every week (exact "as of" history) |
+| Unit tests, mid-sem, labs, quizzes | `academic_records` | Upsert by `external_ref = sis:<id>`; absences are left out |
+| Assignment release / submission times | `assignment_records` | Cumulative (submitted, released) on each day something changed |
+| Graded work per syllabus unit | `topic_ratings` (`source = college`) | Mean score → confidence 1–5, never overriding a student's own rating |
+| Semester results, earlier course results | `previous_performance`, `student_subjects.prerequisite_pct` | Prerequisite mark = result in the course's `prerequisite_code` |
+| Mentorships and courses taught | `faculty_classes` (`source = college`) | Access follows the timetable; manual grants are kept |
+
+Because the college sends dated, lecture-level data, the feature builder's "as of" logic (used for history and replays) stays
+exact. Linked records are **read-only** in Kairos — enforced in the services (HTTP 409 `managed_by: college`), not just hidden
+in the UI. The student keeps only what a college cannot know: study sessions and topic self-ratings.
+
+**Sync (`integrations/college/sync.py`).** The college appends a `ChangeEvent` per affected student in the same transaction
+as each write and sends one coalesced, signed webhook. Kairos verifies the signature and timestamp, then drains the feed
+from its stored cursor in a background task. A poller (`COLLEGE_SYNC_INTERVAL_SECONDS`, default 60) does the same as a
+safety net, so a lost webhook only delays an update. A database **lease** (`integration_state.lease_until`) makes sure only one
+worker processes the feed at a time. Each re-imported student goes through the normal `maybe_recalculate`, so predictions,
+recommendations and **early-warning alerts** follow automatically. Runs that changed something (or failed) are written to
+`sync_runs` and shown in **Admin → College sync**. A failed run keeps the cursor, so the next run retries.
+
+**Stand-alone mode.** Without `COLLEGE_API_URL`/`COLLEGE_API_KEY`, Kairos behaves as before (manual entry, admin-managed exam
+dates and access). The end-to-end browser journeys run in this mode. The integration is covered by
+`backend/tests/test_college_integration.py`, which runs the real college app in-process.

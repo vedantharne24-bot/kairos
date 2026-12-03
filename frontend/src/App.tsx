@@ -26,6 +26,7 @@ const FacultyStudentsPage = lazy(() => import("./pages/faculty/FacultyStudentsPa
 const AdminSettingsPage = lazy(() => import("./pages/admin/AdminSettingsPage"));
 const AdminModelsPage = lazy(() => import("./pages/admin/AdminModelsPage"));
 const AdminClassesPage = lazy(() => import("./pages/admin/AdminClassesPage"));
+const AdminIntegrationPage = lazy(() => import("./pages/admin/AdminIntegrationPage"));
 const NotFoundPage = lazy(() => import("./pages/NotFoundPage"));
 
 function FullScreenLoader() {
@@ -91,6 +92,7 @@ export function App() {
             <Route index element={<Suspense fallback={<PageSkeleton />}><AdminSettingsPage /></Suspense>} />
             <Route path="classes" element={<Suspense fallback={<PageSkeleton />}><AdminClassesPage /></Suspense>} />
             <Route path="models" element={<Suspense fallback={<PageSkeleton />}><AdminModelsPage /></Suspense>} />
+            <Route path="integration" element={<Suspense fallback={<PageSkeleton />}><AdminIntegrationPage /></Suspense>} />
           </Route>
 
           <Route path="*" element={<NotFoundPage />} />

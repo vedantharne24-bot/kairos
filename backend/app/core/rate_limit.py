@@ -40,3 +40,5 @@ class RateLimiter:
 login_limiter = RateLimiter(10, 300, "Too many sign-in attempts. Please wait a few minutes.")
 register_limiter = RateLimiter(10, 3600, "Too many accounts created from this network. Try again later.")
 demo_limiter = RateLimiter(60, 60, "The live demo is busy. Please slow down a little.")
+college_link_limiter = RateLimiter(6, 900, "Too many verification attempts. Please wait a few minutes.")
+college_sync_limiter = RateLimiter(4, 60, "You just synced. Your records also update automatically.")

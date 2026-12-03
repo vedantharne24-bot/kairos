@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+{% block title %}ERP admin{% endblock %}
+{% block content %}
+<div class="pagehead">
+  <div><div class="crumbs">ERP administration</div><h1>{{ institution }}</h1>
+    <p class="muted">{{ student_count }} students · {{ classes|length }} classes · {{ event_count }} changes published to connected apps.</p></div>
+</div>
+<div class="grid cols-2">
+  <section class="card">
+    <h2>Connected apps</h2>
+    <table>
+      <tr><td>Integration API</td><td>{% if integration.api %}<span class="badge ok">Enabled</span> <span class="small muted">key set in CAMPUS_INTEGRATION_API_KEY</span>{% else %}<span class="badge bad">Disabled</span>{% endif %}</td></tr>
+      <tr><td>Kairos webhook</td><td>{% if integration.webhook %}<span class="badge ok">On</span> <span class="small mono">{{ integration.webhook }}</span>{% else %}<span class="badge grey">Off — Kairos polls the change feed</span>{% endif %}</td></tr>
+      <tr><td>API reference</td><td><a href="/api/docs">/api/docs</a></td></tr>
+    </table>
+  </section>
+  <section class="card">
+    <h2>Latest changes published</h2>
+    <div class="table-wrap"><table>
+      <thead><tr><th>#</th><th>What</th><th>Who</th><th>When</th></tr></thead>
+      <tbody>{% for e in events %}<tr><td class="mono small">{{ e.id }}</td><td>{{ e.kind }}{% if e.course_code %} · {{ e.course_code }}{% endif %}</td>
+        <td class="mono small">{{ e.prn or e.class_code or e.staff_id or '—' }}</td><td class="small">{{ e.created_at|local('%d %b %I:%M %p') }}</td></tr>
+      {% else %}<tr><td colspan="4" class="muted">No changes since the semester was loaded.</td></tr>{% endfor %}</tbody>
+    </table></div>
+  </section>
+</div>
+
+<section class="card" id="exams" style="margin-top:16px">
+  <h2>Examination schedule</h2>
+  <p class="muted small">Exam dates and planned lectures per course. Changes reach connected apps (countdowns, priorities) automatically.</p>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Class</th><th>Course</th><th>Teacher</th><th>Exam date</th><th>Planned lectures</th><th></th></tr></thead>
+    <tbody>
+    {% for cls in classes %}{% for o in cls.offerings %}
+      <tr><td class="mono">{{ cls.code }}</td><td>{{ o.course.name }}</td><td class="small">{{ o.teacher.user.full_name if o.teacher else '—' }}</td>
+        <td><input form="exam-{{ o.id }}" type="date" name="exam_date" value="{{ o.exam_date.isoformat() if o.exam_date else '' }}" min="{{ today.isoformat() }}" aria-label="Exam date for {{ o.label }}"></td>
+        <td><input form="exam-{{ o.id }}" type="number" name="planned_lectures" value="{{ o.planned_lectures or '' }}" min="1" max="120" style="width:100px" aria-label="Planned lectures for {{ o.label }}"></td>
+        <td><form id="exam-{{ o.id }}" method="post" action="/admin/offerings/{{ o.id }}"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="btn small secondary">Save</button></form></td></tr>
+    {% endfor %}{% endfor %}
+    </tbody>
+  </table></div>
+</section>
+
+<section class="card" style="margin-top:16px">
+  <div class="actions" style="justify-content:space-between"><h2 style="margin:0">Students</h2>
+    <form method="get" class="actions"><input type="text" name="q" value="{{ q }}" placeholder="Name, PRN or roll" aria-label="Search students"><button class="btn secondary">Search</button></form></div>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Class</th><th>Roll</th><th>PRN</th><th>Name</th><th>College email</th></tr></thead>
+    <tbody>{% for s in students %}<tr><td class="mono">{{ s.class_section.code }}</td><td class="mono">{{ s.roll_no }}</td><td class="mono">{{ s.prn }}</td><td>{{ s.user.full_name }}</td><td class="small">{{ s.user.email }}</td></tr>
+      {% else %}<tr><td colspan="5" class="muted">No students match.</td></tr>{% endfor %}</tbody>
+  </table></div>
+</section>
+{% endblock %}

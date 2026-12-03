@@ -1,9 +1,10 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { motion } from "framer-motion";
-import { BookPlus, CalendarDays, Check, GraduationCap, PencilLine, Plus, Trash2 } from "lucide-react";
+import { BookPlus, CalendarDays, Check, Eye, GraduationCap, PencilLine, Plus, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { SubjectEditor } from "@/components/academic/SubjectEditor";
+import { CollegeSyncBar, CollegeTag } from "@/components/college/College";
 import { PageHeader } from "@/components/PageHeader";
 import { Tag } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
@@ -70,7 +71,15 @@ function SubjectCard({ data, onOpen, index }: { data: SubjectData; onOpen: () =>
       <div className="mt-4 flex items-center justify-between border-t border-line pt-3">
         <MissingHints data={data} />
         <span className="flex items-center gap-1 text-[12px] text-muted group-hover:text-signal-line">
-          <PencilLine className="size-3.5" /> Edit
+          {data.source === "college" ? (
+            <>
+              <Eye className="size-3.5" /> Details
+            </>
+          ) : (
+            <>
+              <PencilLine className="size-3.5" /> Edit
+            </>
+          )}
         </span>
       </div>
       {data.exam_date && (
@@ -118,6 +127,30 @@ function PreviousPerformanceCard() {
       after("Removed");
     },
   });
+  if (profile?.college.linked) {
+    return (
+      <Card>
+        <CardHeader
+          eyebrow="Previous performance"
+          title="Earlier semesters"
+          description="Declared results from your college record. Your most recent semester is a model input (SGPA converted with (SGPA − 0.75) × 10)."
+          action={<CollegeTag />}
+        />
+        <ul className="space-y-1.5">
+          {profile.previous_performance.map((p) => (
+            <li key={p.id} className="flex items-center justify-between rounded-xl border border-line px-3 py-2 text-[13px]">
+              <span className="text-ink">Semester {p.semester}</span>
+              <span className="numeric text-muted">
+                {p.sgpa != null ? `SGPA ${p.sgpa}` : `${p.percentage}%`} · {p.backlogs} backlog{p.backlogs === 1 ? "" : "s"}
+              </span>
+            </li>
+          ))}
+          {!profile.previous_performance.length && <li className="text-[13px] text-muted">No results declared yet.</li>}
+        </ul>
+      </Card>
+    );
+  }
+
   const submit = () => {
     const e: Record<string, string> = {};
     const s = Number(semester);
@@ -198,6 +231,8 @@ function ManageSubjects({ open, onClose }: { open: boolean; onClose: () => void 
 export default function DataPage() {
   const [params, setParams] = useSearchParams();
   const { data, isLoading, error, refetch } = useQuery({ queryKey: ["academic", "subjects"], queryFn: academicApi.subjects });
+  const { data: profile } = useQuery({ queryKey: ["profile"], queryFn: studentApi.profile });
+  const linked = !!profile?.college.linked;
   const [manage, setManage] = useState(false);
   const openId = params.get("subject");
   const open = data?.find((s) => String(s.subject.id) === openId) ?? null;
@@ -215,13 +250,20 @@ export default function DataPage() {
             Everything the model <em>knows</em> about you.
           </>
         }
-        description="Keep this current. When something changes meaningfully — a new unit test, a few missed lectures, a finished assignment — your prediction recalculates automatically."
+        description={
+          linked
+            ? "Marks, attendance, assignments and results arrive from your college's systems on their own. When something changes meaningfully — a new unit test, a few missed lectures, a graded assignment — your prediction recalculates automatically."
+            : "Keep this current. When something changes meaningfully — a new unit test, a few missed lectures, a finished assignment — your prediction recalculates automatically."
+        }
         actions={
-          <Button variant="secondary" icon={<BookPlus className="size-4" />} onClick={() => setManage(true)}>
-            Manage subjects
-          </Button>
+          !linked && (
+            <Button variant="secondary" icon={<BookPlus className="size-4" />} onClick={() => setManage(true)}>
+              Manage subjects
+            </Button>
+          )
         }
       />
+      {linked && profile && <CollegeSyncBar syncedAt={profile.college.synced_at} prn={profile.college.prn} className="mb-5" />}
       {data.length === 0 ? (
         <EmptyState icon={<GraduationCap className="size-5" />} title="No subjects yet" description="Add subjects from your class curriculum to begin." action={<Button onClick={() => setManage(true)}>Add subjects</Button>} />
       ) : (
@@ -239,9 +281,9 @@ export default function DataPage() {
             <CardHeader eyebrow="How your data is used" title="Model inputs, in plain terms" />
             <ul className="space-y-2.5 text-[13px] leading-relaxed text-muted">
               <li><span className="text-ink">Internal marks</span> — total of unit tests, mid-sem and quizzes as a percentage; the change from your first to latest test is the trend.</li>
-              <li><span className="text-ink">Attendance & assignments</span> — your latest cumulative counts.</li>
+              <li><span className="text-ink">Attendance & assignments</span> — your latest cumulative counts{linked ? ", straight from the college register and Assignment Portal" : ""}.</li>
               <li><span className="text-ink">Study time</span> — measured from your log over the last 14 days, blended with your weekly estimate for days before you started logging.</li>
-              <li><span className="text-ink">Topic confidence</span> — not a model input; it shapes your study plan and recommendations.</li>
+              <li><span className="text-ink">Topic confidence</span> — not a model input; it shapes your study plan and recommendations{linked ? ". Pre-filled from your graded work on each unit until you rate it yourself" : ""}.</li>
             </ul>
           </div>
         </Card>

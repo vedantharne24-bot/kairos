@@ -1,7 +1,7 @@
 {
   "openapi": "3.1.0",
   "info": {
-    "title": "Kairos \u2014 AI-Based Student Exam Performance Predictor",
+    "title": "Kairos — AI-Based Student Exam Performance Predictor",
     "description": "Predicts end-semester exam performance from academic data, explains each prediction (exact SHAP), and turns it into personalised recommendations, study plans, early warnings and reports. Predictions are estimates, not guarantees.",
     "version": "1.0.0"
   },
@@ -25,13 +25,33 @@
         }
       }
     },
+    "/ready": {
+      "get": {
+        "tags": [
+          "meta"
+        ],
+        "summary": "Ready",
+        "description": "Readiness: 200 once the model is loaded and warmed up (use for load balancers / test runners).",
+        "operationId": "ready_ready_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/auth/register": {
       "post": {
         "tags": [
           "auth"
         ],
         "summary": "Register",
-        "description": "Create a student account (or a faculty account with an institution invite code).",
+        "description": "Create a student account (or a faculty account with an institution invite code).\n\nWith a college ERP connected, students sign up through ``/auth/register/college/*`` instead, so that every\nstudent account belongs to someone in the college's records and arrives with their data already imported.",
         "operationId": "register_api_v1_auth_register_post",
         "requestBody": {
           "content": {
@@ -175,6 +195,30 @@
             "HTTPBearer": []
           }
         ]
+      }
+    },
+    "/api/v1/meta/college": {
+      "get": {
+        "tags": [
+          "meta"
+        ],
+        "summary": "College",
+        "description": "Whether a college ERP is connected (students then sign up with their PRN) and its name.",
+        "operationId": "college_api_v1_meta_college_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "type": "object",
+                  "title": "Response College Api V1 Meta College Get"
+                }
+              }
+            }
+          }
+        }
       }
     },
     "/api/v1/meta/classes": {
@@ -3440,6 +3484,394 @@
           }
         }
       }
+    },
+    "/api/v1/admin/integration": {
+      "get": {
+        "tags": [
+          "admin"
+        ],
+        "summary": "Integration",
+        "description": "College ERP connection status, sync cursor and the recent sync history.",
+        "operationId": "integration_api_v1_admin_integration_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "type": "object",
+                  "title": "Response Integration Api V1 Admin Integration Get"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/admin/integration/sync": {
+      "post": {
+        "tags": [
+          "admin"
+        ],
+        "summary": "Integration Sync",
+        "description": "Run a sync now: ``changes`` drains the change feed; ``full`` re-imports every linked person.",
+        "operationId": "integration_sync_api_v1_admin_integration_sync_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SyncRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "type": "object",
+                  "title": "Response Integration Sync Api V1 Admin Integration Sync Post"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/college/status": {
+      "get": {
+        "tags": [
+          "college"
+        ],
+        "summary": "College Status",
+        "description": "Whether a college system is connected, and whether this account is linked to its record.",
+        "operationId": "college_status_api_v1_college_status_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "type": "object",
+                  "title": "Response College Status Api V1 College Status Get"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/college/link/start": {
+      "post": {
+        "tags": [
+          "college"
+        ],
+        "summary": "Start Link",
+        "description": "Step 1: the college emails a one-time code to the address on record if name and ID match.",
+        "operationId": "start_link_api_v1_college_link_start_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LinkStartIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "type": "object",
+                  "title": "Response Start Link Api V1 College Link Start Post"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/college/link/verify": {
+      "post": {
+        "tags": [
+          "college"
+        ],
+        "summary": "Verify Link",
+        "description": "Step 2: confirm the code, link the account and import every record from the college.",
+        "operationId": "verify_link_api_v1_college_link_verify_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LinkVerifyIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "type": "object",
+                  "title": "Response Verify Link Api V1 College Link Verify Post"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/college/sync": {
+      "post": {
+        "tags": [
+          "college"
+        ],
+        "summary": "Sync Now",
+        "description": "Pull the latest records for the signed-in student / faculty member right now.",
+        "operationId": "sync_now_api_v1_college_sync_post",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "type": "object",
+                  "title": "Response Sync Now Api V1 College Sync Post"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/integrations/college/webhook": {
+      "post": {
+        "tags": [
+          "college"
+        ],
+        "summary": "College Webhook",
+        "description": "Signed \"changes available\" notification from the college. Kairos then pulls the change feed.",
+        "operationId": "college_webhook_api_v1_integrations_college_webhook_post",
+        "parameters": [
+          {
+            "name": "x-campus-timestamp",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Campus-Timestamp"
+            }
+          },
+          {
+            "name": "x-campus-signature",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Campus-Signature"
+            }
+          }
+        ],
+        "responses": {
+          "202": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true,
+                  "title": "Response College Webhook Api V1 Integrations College Webhook Post"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/auth/register/college/start": {
+      "post": {
+        "tags": [
+          "auth"
+        ],
+        "summary": "Start",
+        "description": "Step 1: find the student's college record and email them a one-time code.",
+        "operationId": "start_api_v1_auth_register_college_start_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SignupStartIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "type": "object",
+                  "title": "Response Start Api V1 Auth Register College Start Post"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/auth/register/college/verify": {
+      "post": {
+        "tags": [
+          "auth"
+        ],
+        "summary": "Verify",
+        "description": "Step 2: confirm the code, create the account from the college record, import everything and sign in.",
+        "operationId": "verify_api_v1_auth_register_college_verify_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SignupVerifyIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TokenOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -3554,6 +3986,11 @@
             },
             "type": "array",
             "title": "Assignments"
+          },
+          "college_linked": {
+            "type": "boolean",
+            "title": "College Linked",
+            "default": false
           }
         },
         "type": "object",
@@ -3753,6 +4190,11 @@
             "type": "string",
             "format": "date",
             "title": "Assessed On"
+          },
+          "source": {
+            "type": "string",
+            "title": "Source",
+            "default": "manual"
           }
         },
         "type": "object",
@@ -3885,6 +4327,11 @@
             "type": "string",
             "format": "date",
             "title": "Recorded On"
+          },
+          "source": {
+            "type": "string",
+            "title": "Source",
+            "default": "manual"
           }
         },
         "type": "object",
@@ -3948,6 +4395,11 @@
             "type": "string",
             "format": "date",
             "title": "Recorded On"
+          },
+          "source": {
+            "type": "string",
+            "title": "Source",
+            "default": "manual"
           }
         },
         "type": "object",
@@ -4148,6 +4600,57 @@
         },
         "type": "object",
         "title": "ClassSubjectUpdate"
+      },
+      "CollegeLinkOut": {
+        "properties": {
+          "enabled": {
+            "type": "boolean",
+            "title": "Enabled"
+          },
+          "linked": {
+            "type": "boolean",
+            "title": "Linked"
+          },
+          "prn": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Prn"
+          },
+          "linked_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Linked At"
+          },
+          "synced_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Synced At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "enabled",
+          "linked"
+        ],
+        "title": "CollegeLinkOut"
       },
       "CurriculumEntryOut": {
         "properties": {
@@ -4552,6 +5055,11 @@
           "role": {
             "type": "string",
             "title": "Role"
+          },
+          "source": {
+            "type": "string",
+            "title": "Source",
+            "default": "manual"
           }
         },
         "type": "object",
@@ -4719,6 +5227,51 @@
           "roll_number"
         ],
         "title": "JoinClassIn"
+      },
+      "LinkStartIn": {
+        "properties": {
+          "identifier": {
+            "type": "string",
+            "maxLength": 30,
+            "minLength": 3,
+            "title": "Identifier",
+            "description": "College PRN (students) or staff ID (faculty)"
+          },
+          "full_name": {
+            "type": "string",
+            "maxLength": 120,
+            "minLength": 2,
+            "title": "Full Name"
+          }
+        },
+        "type": "object",
+        "required": [
+          "identifier",
+          "full_name"
+        ],
+        "title": "LinkStartIn"
+      },
+      "LinkVerifyIn": {
+        "properties": {
+          "challenge_id": {
+            "type": "string",
+            "maxLength": 64,
+            "minLength": 8,
+            "title": "Challenge Id"
+          },
+          "code": {
+            "type": "string",
+            "maxLength": 12,
+            "minLength": 4,
+            "title": "Code"
+          }
+        },
+        "type": "object",
+        "required": [
+          "challenge_id",
+          "code"
+        ],
+        "title": "LinkVerifyIn"
       },
       "LoginIn": {
         "properties": {
@@ -5176,6 +5729,11 @@
           "backlogs": {
             "type": "integer",
             "title": "Backlogs"
+          },
+          "source": {
+            "type": "string",
+            "title": "Source",
+            "default": "manual"
           }
         },
         "type": "object",
@@ -5316,6 +5874,9 @@
           "referrals": {
             "type": "integer",
             "title": "Referrals"
+          },
+          "college": {
+            "$ref": "#/components/schemas/CollegeLinkOut"
           }
         },
         "type": "object",
@@ -5339,7 +5900,8 @@
           "onboarding_completed_at",
           "previous_performance",
           "referral_code",
-          "referrals"
+          "referrals",
+          "college"
         ],
         "title": "ProfileOut"
       },
@@ -5986,6 +6548,71 @@
         ],
         "title": "SettingsUpdate"
       },
+      "SignupStartIn": {
+        "properties": {
+          "prn": {
+            "type": "string",
+            "maxLength": 30,
+            "minLength": 3,
+            "title": "Prn",
+            "description": "College PRN"
+          },
+          "full_name": {
+            "type": "string",
+            "maxLength": 120,
+            "minLength": 2,
+            "title": "Full Name",
+            "description": "Name as in college records"
+          }
+        },
+        "type": "object",
+        "required": [
+          "prn",
+          "full_name"
+        ],
+        "title": "SignupStartIn"
+      },
+      "SignupVerifyIn": {
+        "properties": {
+          "challenge_id": {
+            "type": "string",
+            "maxLength": 64,
+            "minLength": 8,
+            "title": "Challenge Id"
+          },
+          "code": {
+            "type": "string",
+            "maxLength": 12,
+            "minLength": 4,
+            "title": "Code"
+          },
+          "password": {
+            "type": "string",
+            "maxLength": 72,
+            "minLength": 8,
+            "title": "Password"
+          },
+          "referral_code": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 16
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Referral Code"
+          }
+        },
+        "type": "object",
+        "required": [
+          "challenge_id",
+          "code",
+          "password"
+        ],
+        "title": "SignupVerifyIn"
+      },
       "StudyLogIn": {
         "properties": {
           "minutes": {
@@ -6213,6 +6840,11 @@
             },
             "type": "array",
             "title": "Topics"
+          },
+          "source": {
+            "type": "string",
+            "title": "Source",
+            "default": "manual"
           }
         },
         "type": "object",
@@ -6496,6 +7128,18 @@
           "has_lab"
         ],
         "title": "SubjectRefOut"
+      },
+      "SyncRequest": {
+        "properties": {
+          "mode": {
+            "type": "string",
+            "pattern": "^(changes|full)$",
+            "title": "Mode",
+            "default": "changes"
+          }
+        },
+        "type": "object",
+        "title": "SyncRequest"
       },
       "TaskCreate": {
         "properties": {
@@ -6804,6 +7448,17 @@
               }
             ],
             "title": "Confidence"
+          },
+          "confidence_source": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Confidence Source"
           }
         },
         "type": "object",

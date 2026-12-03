@@ -1,6 +1,7 @@
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { Check, ClipboardList, Clock3, FlaskConical, Layers, Pencil, Plus, Trash2, UserCheck } from "lucide-react";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { CollegeTag } from "@/components/college/College";
 import { Button } from "@/components/ui/Button";
 import { ChipGroup, Slider } from "@/components/ui/Controls";
 import { SelectField, TextField } from "@/components/ui/Field";
@@ -114,6 +115,38 @@ function MarksSection({ data, compact }: { data: SubjectData; compact: boolean }
 
   const theory = rows.filter((r) => r.component !== "lab");
   const internalPct = theory.length ? (theory.reduce((s, r) => s + r.marks_obtained, 0) / theory.reduce((s, r) => s + r.max_marks, 0)) * 100 : null;
+  const locked = data.source === "college";
+
+  if (locked) {
+    return (
+      <Section
+        icon={<ClipboardList className="size-4" />}
+        title="Internal assessments"
+        hint="Entered by your teachers in the college Student Information System. New marks appear here automatically."
+        status={<span className="flex items-center gap-2">{internalPct !== null && <span className="numeric text-sm text-ink">{internalPct.toFixed(0)}%</span>}<CollegeTag /></span>}
+      >
+        {rows.length > 0 ? (
+          <ul className="divide-y divide-line rounded-xl border border-line">
+            {rows.map((r) => (
+              <li key={r.id} className="flex items-center gap-3 px-3 py-2">
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate text-[13px] text-ink">{r.title}</span>
+                  <span className="block text-[11px] text-faint">
+                    {COMPONENT_LABEL[r.component]} · {shortDate(r.assessed_on)}
+                  </span>
+                </span>
+                <span className="numeric text-[13px] text-ink">
+                  {r.marks_obtained}/{r.max_marks}
+                </span>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className="text-[13px] text-muted">No marks published yet.</p>
+        )}
+      </Section>
+    );
+  }
 
   return (
     <Section
@@ -214,6 +247,38 @@ function AttendanceSection({ data, compact }: { data: SubjectData; compact: bool
   });
   const remove = useMutation({ mutationFn: academicApi.deleteAttendance, onSuccess: (r) => { after("Snapshot removed", r); refetch(); } });
 
+  if (data.source === "college") {
+    const current = data.features.attendance_pct ?? null;
+    return (
+      <Section icon={<UserCheck className="size-4" />} title="Attendance" hint="Counted lecture by lecture in the college register (check-in codes and roll calls)." status={<CollegeTag />}>
+        <p className="numeric text-[22px] text-ink">
+          {data.attendance ? `${data.attendance.attended} / ${data.attendance.held}` : "—"}
+          <span className="ml-2 text-[13px] text-muted">lectures</span>
+        </p>
+        <div className="mt-2 flex items-center gap-3">
+          <ProgressBar value={(current ?? 0) / 100} color={current !== null && current < 75 ? "var(--k-ember)" : "var(--k-signal-line)"} className="flex-1" label="Attendance" />
+          <span className={cn("numeric w-12 text-right text-sm", current !== null && current < 75 ? "text-ember" : "text-ink")}>{current === null ? "—" : `${current.toFixed(0)}%`}</span>
+        </div>
+        {current !== null && current < 75 && <p className="mt-2 text-[12px] text-amber">Below 75% — many institutions require this for exam eligibility.</p>}
+        {!compact && history.length > 1 && (
+          <details className="mt-3 text-[12px]">
+            <summary className="cursor-pointer text-muted hover:text-ink">Week by week ({history.length})</summary>
+            <ul className="mt-2 space-y-1">
+              {[...history].reverse().map((r) => (
+                <li key={r.id} className="flex items-center justify-between rounded-lg px-2 py-1 hover:bg-surface-2">
+                  <span className="text-faint">{shortDate(r.recorded_on)}</span>
+                  <span className="numeric text-ink">
+                    {r.lectures_attended}/{r.lectures_held} · {((r.lectures_attended / r.lectures_held) * 100).toFixed(0)}%
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </details>
+        )}
+      </Section>
+    );
+  }
+
   return (
     <Section icon={<UserCheck className="size-4" />} title="Attendance" hint="Lectures attended out of lectures held so far (cumulative)." status={<SavedTick show={saved} />}>
       <div className="grid grid-cols-2 gap-3">
@@ -288,6 +353,22 @@ function AssignmentsSection({ data }: { data: SubjectData }) {
       </div>
     </div>
   );
+  if (data.source === "college") {
+    const given = data.assignments?.total ?? 0;
+    const submitted = data.assignments?.completed ?? 0;
+    return (
+      <Section icon={<Layers className="size-4" />} title="Assignments" hint="From the Assignment Portal: released so far, and what you've submitted." status={<CollegeTag />}>
+        <p className="numeric text-[22px] text-ink">
+          {submitted} / {given}
+          <span className="ml-2 text-[13px] text-muted">submitted</span>
+        </p>
+        <p className={cn("mt-2 text-[12px]", given - submitted > 0 ? "text-amber" : "text-faint")}>
+          {given === 0 ? "No assignments released yet." : given - submitted > 0 ? `${given - submitted} not submitted yet · ${pct((submitted / given) * 100)} complete` : "Everything submitted."}
+        </p>
+      </Section>
+    );
+  }
+
   return (
     <Section icon={<Layers className="size-4" />} title="Assignments" hint="How many have been given so far, and how many you've submitted." status={<SavedTick show={saved} />}>
       <div className="grid grid-cols-2 gap-3">
@@ -395,6 +476,14 @@ function PrerequisiteSection({ data }: { data: SubjectData }) {
       markSaved();
     },
   });
+  if (data.source === "college") {
+    return (
+      <Section icon={<FlaskConical className="size-4" />} title="Prerequisite subject" hint="Your result in the earlier subject this one builds on, from your marksheet." status={<CollegeTag />}>
+        <p className="numeric text-[15px] text-ink">{data.prerequisite_pct !== null ? `${data.prerequisite_pct}%` : "No prerequisite for this subject"}</p>
+      </Section>
+    );
+  }
+
   return (
     <Section icon={<FlaskConical className="size-4" />} title="Prerequisite subject (optional)" hint="Your exam percentage in the subject this one builds on, if any." status={<SavedTick show={saved} />}>
       <div className="flex items-end gap-3">
@@ -430,7 +519,15 @@ export function TopicsSection({ data }: { data: SubjectData }) {
   const [local, setLocal] = useState<Record<number, number | null>>(() => Object.fromEntries(data.topics.map((t) => [t.id, t.confidence])));
   const rate = useMutation({ mutationFn: ({ id, value }: { id: number; value: number }) => academicApi.rateTopic(id, value), onSuccess: () => after("Topic confidence saved") });
   return (
-    <Section icon={<Layers className="size-4" />} title="Topic confidence" hint="How confident do you feel about each unit? Weak topics are prioritised in your study plan.">
+    <Section
+      icon={<Layers className="size-4" />}
+      title="Topic confidence"
+      hint={
+        data.source === "college"
+          ? "Pre-filled from your graded assignments and quizzes on each unit. Change any level to your own view — weak topics are prioritised in your study plan."
+          : "How confident do you feel about each unit? Weak topics are prioritised in your study plan."
+      }
+    >
       <ul className="space-y-3">
         {data.topics.map((t) => (
           <li key={t.id} className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
@@ -438,6 +535,11 @@ export function TopicsSection({ data }: { data: SubjectData }) {
               <span className="numeric mr-2 text-faint">U{t.unit_no}</span>
               {t.name}
               <span className="ml-2 text-[11px] text-faint">{t.weightage_pct}%</span>
+              {t.confidence_source === "college" && (
+                <span className="ml-2 font-mono text-[10px] uppercase tracking-widest text-ice" title="Estimated from your graded assignments and quizzes on this unit. Tap a level to set your own.">
+                  from your scores
+                </span>
+              )}
             </span>
             <ChipGroup
               label={`Confidence in ${t.name}`}

@@ -11,12 +11,16 @@ import type {
   AttentionItem,
   ClassOverview,
   ClassSection,
+  CollegeChallenge,
+  CollegeImport,
+  CollegeStatus,
   CurriculumSubject,
   Dashboard,
   DemoPrediction,
   DistributionPoint,
   FacultyClass,
   HistoryPoint,
+  IntegrationView,
   ModelCard,
   ModelVersionRow,
   Mutation,
@@ -55,10 +59,28 @@ export const authApi = {
     referral_code?: string;
   }) => api<TokenResponse>("/auth/register", { method: "POST", body, auth: false }),
   logout: () => api<{ message: string }>("/auth/logout", { method: "POST", auth: false }),
+  /** Student sign-up through the college ERP: name + PRN -> code to the college email -> account with imported data. */
+  collegeSignupStart: (prn: string, full_name: string) =>
+    api<CollegeChallenge>("/auth/register/college/start", { method: "POST", body: { prn, full_name }, auth: false }),
+  collegeSignupVerify: (body: { challenge_id: string; code: string; password: string; referral_code?: string }) =>
+    api<TokenResponse>("/auth/register/college/verify", { method: "POST", body, auth: false }),
   me: () => api<User>("/auth/me"),
 };
 
+export const collegeApi = {
+  status: () => api<CollegeStatus>("/college/status"),
+  start: (identifier: string, full_name: string) =>
+    api<CollegeChallenge>("/college/link/start", { method: "POST", body: { identifier, full_name } }),
+  verify: (challenge_id: string, code: string) =>
+    api<{ status: CollegeStatus; imported: CollegeImport }>("/college/link/verify", {
+      method: "POST",
+      body: { challenge_id, code },
+    }),
+  sync: () => api<{ status: CollegeStatus; imported: CollegeImport }>("/college/sync", { method: "POST" }),
+};
+
 export const metaApi = {
+  college: () => api<{ enabled: boolean; institution: string | null }>("/meta/college", { auth: false }),
   classes: () => api<ClassSection[]>("/meta/classes", { auth: false }),
   curriculum: (classId: number) => api<CurriculumSubject[]>(`/meta/classes/${classId}/curriculum`, { auth: false }),
 };
@@ -208,4 +230,10 @@ export const adminApi = {
   assign: (body: { faculty_id: number; class_section_id: number; subject_id?: number | null }) =>
     api<FacultyAssignment>("/admin/faculty-assignments", { method: "POST", body }),
   unassign: (id: number) => api<{ message: string }>(`/admin/faculty-assignments/${id}`, { method: "DELETE" }),
+  integration: () => api<IntegrationView>("/admin/integration"),
+  integrationSync: (mode: "changes" | "full") =>
+    api<{ result: { events: number; students: number; recalculated: number; error: string | null; skipped: boolean }; integration: IntegrationView }>(
+      "/admin/integration/sync",
+      { method: "POST", body: { mode } },
+    ),
 };

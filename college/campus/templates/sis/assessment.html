@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% block title %}{{ assessment.title }} · {{ offering.course.code }}{% endblock %}
+{% block content %}
+<div class="pagehead">
+  <div><div class="crumbs"><a href="/sis">My courses</a> / <a href="/sis/offerings/{{ offering.id }}?tab=marks">{{ offering.course.code }} · {{ offering.class_section.code }}</a></div>
+    <h1>{{ assessment.title }}</h1>
+    <div class="muted small">{{ ASSESSMENT_LABELS[assessment.kind] }} · out of {{ assessment.max_marks|num }} · {{ assessment.held_on|date }}</div></div>
+</div>
+<div class="grid split">
+  <form class="card" method="post" action="/sis/assessments/{{ assessment.id }}/marks">
+    <input type="hidden" name="csrf" value="{{ csrf }}">
+    <div class="actions" style="justify-content:space-between;margin-bottom:8px"><h2 style="margin:0">Marks</h2>
+      <span class="small muted">Blank = not entered · <span class="mono">AB</span> = absent</span></div>
+    <div class="table-wrap"><table>
+      <thead><tr><th>Roll</th><th>Student</th><th>PRN</th><th class="num">Marks / {{ assessment.max_marks|num }}</th></tr></thead>
+      <tbody>
+      {% for s in students %}{% set m = marks.get(s.id) %}
+        <tr><td class="mono">{{ s.roll_no }}</td><td>{{ s.user.full_name }}</td><td class="mono small">{{ s.prn }}</td>
+          <td class="num"><input class="mark" type="text" inputmode="decimal" name="m_{{ s.id }}" aria-label="Marks for {{ s.user.full_name }}"
+            value="{% if m %}{{ 'AB' if m.marks is none else m.marks|num }}{% endif %}"></td></tr>
+      {% endfor %}
+      </tbody>
+    </table></div>
+    <div class="actions" style="margin-top:12px"><button class="btn">Save marks</button></div>
+  </form>
+  <form class="card" method="post" action="/sis/assessments/{{ assessment.id }}/import" enctype="multipart/form-data" style="align-self:start">
+    <input type="hidden" name="csrf" value="{{ csrf }}">
+    <h2>Import from a spreadsheet</h2>
+    <p class="muted small">Export two columns from Excel as CSV — <span class="mono">PRN,marks</span> — and upload it, or paste the rows.
+      Students are matched by PRN; use <span class="mono">AB</span> for absent.</p>
+    <div class="field"><label for="csv_file">CSV file</label><input id="csv_file" type="file" name="csv_file" accept=".csv,text/csv"></div>
+    <div class="field"><label for="csv_text">…or paste rows</label><textarea id="csv_text" name="csv_text" class="mono" placeholder="PRN,marks&#10;{{ students[0].prn if students else '72241001A' }},24.5"></textarea></div>
+    <button class="btn secondary">Import marks</button>
+  </form>
+</div>
+{% endblock %}

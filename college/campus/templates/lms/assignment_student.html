@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+{% block title %}{{ a.title }}{% endblock %}
+{% block content %}
+<div class="pagehead">
+  <div><div class="crumbs"><a href="/lms/me">My assignments</a> / {{ a.offering.course.code }}</div>
+    <h1>{{ a.title }}</h1>
+    <div class="muted small">{{ a.offering.course.name }} · {{ a.max_marks|num }} marks · due {{ due_local.strftime('%a %d %b, %I:%M %p') }}</div></div>
+  {% if s and s.graded_at %}<span class="badge ok">Score {{ s.score|num }}/{{ a.max_marks|num }}</span>
+  {% elif s %}<span class="badge">Submitted {{ s.submitted_at|local('%d %b, %I:%M %p') }}{{ ' (late)' if s.is_late }}</span>
+  {% elif closed %}<span class="badge bad">Deadline passed</span>{% else %}<span class="badge warn">Open</span>{% endif %}
+</div>
+{% if a.instructions %}<div class="card"><p style="margin:0;white-space:pre-wrap">{{ a.instructions }}</p></div>{% endif %}
+
+{% if a.kind == 'quiz' %}
+  {% if s %}
+  <div class="card" style="margin-top:16px"><h2>Your result</h2><p>{{ s.feedback }}</p>
+    {% for q in a.questions %}{% set mine = s.answers[q.position] if s.answers and q.position < s.answers|length else -1 %}
+      <div class="quiz-q"><b>{{ loop.index }}. {{ q.prompt }}</b>
+        {% for opt in q.options %}<div class="small">{% if loop.index0 == q.correct_index %}✔ {% elif loop.index0 == mine %}✘ {% else %}&nbsp;&nbsp; {% endif %}{{ opt }}</div>{% endfor %}</div>
+    {% endfor %}</div>
+  {% elif closed %}
+  <div class="card empty" style="margin-top:16px">This quiz has closed.</div>
+  {% else %}
+  <form class="card" method="post" action="/lms/work/{{ a.id }}/quiz" style="margin-top:16px" onsubmit="return confirm('Submit your answers? You get one attempt.')">
+    <input type="hidden" name="csrf" value="{{ csrf }}">
+    {% for q in a.questions %}
+      <fieldset class="quiz-q"><legend><b>{{ loop.index }}. {{ q.prompt }}</b></legend>
+        {% for opt in q.options %}<label class="opt"><input type="radio" name="q{{ q.position }}" value="{{ loop.index0 }}"> {{ opt }}</label>{% endfor %}
+      </fieldset>
+    {% endfor %}
+    <button class="btn">Submit answers</button>
+  </form>
+  {% endif %}
+{% else %}
+  {% if s and s.graded_at %}
+  <div class="card" style="margin-top:16px"><h2>Feedback</h2><p>{{ s.feedback or 'No comments.' }}</p></div>
+  {% endif %}
+  {% if not (s and s.graded_at) %}
+  <form class="card" method="post" action="/lms/work/{{ a.id }}/submit" enctype="multipart/form-data" style="margin-top:16px">
+    <input type="hidden" name="csrf" value="{{ csrf }}">
+    <h2>{{ 'Update your submission' if s else 'Submit your work' }}</h2>
+    {% if closed %}<p class="flash error" style="margin-bottom:12px">The deadline has passed — you can still submit, but it will be marked late.</p>{% endif %}
+    <div class="field"><label for="text_answer">Answer (optional if you attach a file)</label>
+      <textarea id="text_answer" name="text_answer">{{ s.text_answer if s else '' }}</textarea></div>
+    <div class="field"><label for="upload">File (PDF, Word, ZIP, code… up to 10 MB)</label><input id="upload" type="file" name="upload">
+      {% if s and s.file_name %}<p class="small muted">Current file: {% if s.stored_file %}<a href="/lms/submissions/{{ s.id }}/file">{{ s.file_name }}</a>{% else %}{{ s.file_name }}{% endif %}</p>{% endif %}</div>
+    <button class="btn">{{ 'Resubmit' if s else 'Submit' }}</button>
+  </form>
+  {% endif %}
+{% endif %}
+{% endblock %}

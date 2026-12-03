@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Bell, CalendarClock, Lock, Palette, Save, Target, UserRound } from "lucide-react";
 import { useEffect, useState, type ReactNode } from "react";
+import { CollegeTag } from "@/components/college/College";
 import { PageHeader } from "@/components/PageHeader";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
@@ -13,6 +14,7 @@ import { useToast } from "@/context/ToastContext";
 import { ApiError } from "@/services/api";
 import { studentApi } from "@/services/endpoints";
 import type { Profile } from "@/services/types";
+import { fullDate, relativeTime } from "@/utils/format";
 
 const DAYS = ["mon", "tue", "wed", "thu", "fri", "sat", "sun"];
 
@@ -98,13 +100,27 @@ export default function ProfilePage() {
         }
       />
       <div className="space-y-5">
-        <Section icon={<UserRound className="size-4" />} title="Account" description="Your class and roll number come from enrolment and can't be changed here.">
+        <Section
+          icon={<UserRound className="size-4" />}
+          title="Account"
+          description={form.college.linked ? "Your class and roll number come from your college record and update automatically." : "Your class and roll number come from enrolment and can't be changed here."}
+        >
           <TextField label="Full name" value={form.full_name} error={errors.full_name} onChange={(e) => set("full_name", e.target.value)} />
           <div className="grid gap-4 sm:grid-cols-3">
             <TextField label="Email" value={form.email} disabled readOnly />
             <TextField label="Class" value={form.class_section?.code ?? "—"} disabled readOnly />
             <TextField label="Roll number" value={form.roll_number ?? "—"} disabled readOnly />
           </div>
+          {form.college.linked && (
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-xl border border-line px-3 py-2.5 text-[13px]">
+              <CollegeTag label="College record" />
+              <span className="font-mono text-ink">PRN {form.college.prn}</span>
+              <span className="text-muted">
+                {form.college.linked_at && `linked ${fullDate(form.college.linked_at)}`}
+                {form.college.synced_at && ` · synced ${relativeTime(form.college.synced_at)}`}
+              </span>
+            </div>
+          )}
         </Section>
         <Section icon={<Target className="size-4" />} title="Goal" description="Used to measure your gap to target when ranking subjects and actions.">
           <Slider label="Target score per subject" value={form.target_score} min={40} max={100} onChange={(v) => set("target_score", v)} format={(v) => `${v}/100`} />

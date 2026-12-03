@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}DIE Campus{% endblock %} · {{ institution }}</title>
+  <link rel="stylesheet" href="/static/campus.css">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23e08e0b'/%3E%3Ctext x='16' y='22' font-size='15' text-anchor='middle' font-family='Arial' font-weight='700' fill='%230b2545'%3EDI%3C/text%3E%3C/svg%3E">
+</head>
+<body>
+<header class="topbar">
+  <div class="inner">
+    <a class="brand" href="/"><span class="crest">DI</span><span>DIE Campus<small>{{ institution }}</small></span></a>
+    {% if user %}
+    <nav class="portals" aria-label="Portals">
+      {% if user.role == 'admin' %}
+        <a href="/admin" class="{{ 'active' if portal == 'admin' }}">ERP admin</a>
+      {% else %}
+        <a href="{{ '/sis/me' if user.role == 'student' else '/sis' }}" class="{{ 'active' if portal == 'sis' }}">Student Information System</a>
+        <a href="{{ '/lms/me' if user.role == 'student' else '/lms' }}" class="{{ 'active' if portal == 'lms' }}">Assignment Portal</a>
+      {% endif %}
+    </nav>
+    <div class="who">
+      <span>{{ user.full_name }} · {{ user.role|capitalize }}</span>
+      <form method="post" action="/logout"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="linkbtn">Sign out</button></form>
+    </div>
+    {% endif %}
+  </div>
+</header>
+<main>
+  {% for category, message in flashes %}<div class="flash {{ category }}" role="status">{{ message }}</div>{% endfor %}
+  {% block content %}{% endblock %}
+</main>
+{% block scripts %}{% endblock %}
+</body>
+</html>

@@ -12,7 +12,7 @@ from typing import Any
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session, selectinload
 
-from app.core.errors import DomainValidationError, NotFoundError
+from app.core.errors import ConflictError, DomainValidationError, NotFoundError
 from app.core.time import local_today
 from app.ml.feature_builder import build_contexts
 from app.models import (
@@ -32,6 +32,14 @@ from app.models import (
 from app.models.enums import AssessmentComponent, StudySource
 
 DAILY_STUDY_LIMIT_MINUTES = 960
+COLLEGE_MANAGED = ("This comes from your college records and updates automatically, so it can't be edited here. "
+                   "If something looks wrong, ask your teacher to correct it in the college system.")
+
+
+def ensure_editable(student: StudentProfile) -> None:
+    """Marks, attendance, coursework, enrolment and results of a linked student belong to the college."""
+    if student.prn is not None:
+        raise ConflictError(COLLEGE_MANAGED, details={"managed_by": "college"})
 
 
 def enrolment(db: Session, student: StudentProfile, subject_id: int, active_only: bool = True) -> StudentSubject:
@@ -56,8 +64,8 @@ def subjects_overview(db: Session, student: StudentProfile) -> list[dict[str, An
                                  .options(selectinload(StudentSubject.subject).selectinload(Subject.topics),
                                           selectinload(StudentSubject.class_subject))
                                  .order_by(StudentSubject.id)))
-    ratings = dict(db.execute(select(TopicRating.topic_id, TopicRating.confidence)
-                              .where(TopicRating.student_id == student.id)).all())
+    ratings = {topic_id: (confidence, source) for topic_id, confidence, source in db.execute(
+        select(TopicRating.topic_id, TopicRating.confidence, TopicRating.source).where(TopicRating.student_id == student.id))}
     ids = [e.id for e in enrolments]
     counts = {
         "assessments": dict(db.execute(select(AcademicRecord.student_subject_id, func.count())
@@ -88,7 +96,9 @@ def subjects_overview(db: Session, student: StudentProfile) -> list[dict[str, An
             "completeness": ctx.completeness if ctx else 0.0,
             "counts": {k: v.get(e.id, 0) for k, v in counts.items()},
             "topics": [{"id": t.id, "name": t.name, "unit_no": t.unit_no, "weightage_pct": t.weightage_pct,
-                        "confidence": ratings.get(t.id)} for t in subject.topics],
+                        "confidence": ratings.get(t.id, (None, None))[0],
+                        "confidence_source": ratings.get(t.id, (None, None))[1]} for t in subject.topics],
+            "source": e.source,
         })
     return result
 
@@ -107,6 +117,7 @@ def available_subjects(db: Session, student: StudentProfile) -> list[dict[str, A
 
 
 def set_enrolment(db: Session, student: StudentProfile, subject_id: int, active: bool) -> None:
+    ensure_editable(student)
     cs = db.scalar(select(ClassSubject).where(ClassSubject.class_section_id == student.class_section_id,
                                               ClassSubject.subject_id == subject_id))
     if cs is None:
@@ -140,6 +151,7 @@ def _check_component(subject: Subject, component: AssessmentComponent) -> None:
 
 
 def add_assessment(db: Session, student: StudentProfile, subject_id: int, data: dict[str, Any]) -> AcademicRecord:
+    ensure_editable(student)
     e = enrolment(db, student, subject_id)
     _check_component(e.subject, data["component"])
     _not_future(data["assessed_on"], "assessed_on")
@@ -158,6 +170,7 @@ def _owned_assessment(db: Session, student: StudentProfile, record_id: int) -> A
 
 
 def update_assessment(db: Session, student: StudentProfile, record_id: int, data: dict[str, Any]) -> AcademicRecord:
+    ensure_editable(student)
     record = _owned_assessment(db, student, record_id)
     merged = {"marks_obtained": record.marks_obtained, "max_marks": record.max_marks, **data}
     if merged["marks_obtained"] > merged["max_marks"]:
@@ -175,6 +188,7 @@ def update_assessment(db: Session, student: StudentProfile, record_id: int, data
 
 
 def delete_assessment(db: Session, student: StudentProfile, record_id: int) -> None:
+    ensure_editable(student)
     db.delete(_owned_assessment(db, student, record_id))
     db.commit()
 
@@ -182,6 +196,7 @@ def delete_assessment(db: Session, student: StudentProfile, record_id: int) -> N
 # --- attendance & assignments (cumulative snapshots; one per day) -------------------------------
 def record_attendance(db: Session, student: StudentProfile, subject_id: int, attended: int, held: int,
                       recorded_on: date | None) -> AttendanceRecord:
+    ensure_editable(student)
     e = enrolment(db, student, subject_id)
     recorded_on = recorded_on or local_today()
     _not_future(recorded_on, "recorded_on")
@@ -205,6 +220,7 @@ def attendance_history(db: Session, student: StudentProfile, subject_id: int) ->
 
 def record_assignments(db: Session, student: StudentProfile, subject_id: int, completed: int, total: int,
                        recorded_on: date | None) -> AssignmentRecord:
+    ensure_editable(student)
     e = enrolment(db, student, subject_id)
     recorded_on = recorded_on or local_today()
     _not_future(recorded_on, "recorded_on")
@@ -227,6 +243,7 @@ def assignment_history(db: Session, student: StudentProfile, subject_id: int) ->
 
 
 def delete_snapshot(db: Session, student: StudentProfile, model, record_id: int) -> None:
+    ensure_editable(student)
     record = db.scalar(select(model).join(StudentSubject).where(model.id == record_id,
                                                                 StudentSubject.student_id == student.id))
     if record is None:
@@ -273,6 +290,8 @@ def delete_study_log(db: Session, student: StudentProfile, record_id: int) -> No
 
 # --- other subject inputs -------------------------------------------------------------------
 def update_subject_details(db: Session, student: StudentProfile, subject_id: int, data: dict[str, Any]) -> StudentSubject:
+    if "prerequisite_pct" in data:
+        ensure_editable(student)  # earlier-semester results come from the college; study hours stay the student's
     e = enrolment(db, student, subject_id)
     for key, value in data.items():
         setattr(e, key, value)
@@ -287,15 +306,16 @@ def rate_topic(db: Session, student: StudentProfile, topic_id: int, confidence: 
     enrolment(db, student, topic.subject_id)
     rating = db.scalar(select(TopicRating).where(TopicRating.student_id == student.id, TopicRating.topic_id == topic_id))
     if rating is None:
-        rating = TopicRating(student_id=student.id, topic_id=topic_id, confidence=confidence)
+        rating = TopicRating(student_id=student.id, topic_id=topic_id, confidence=confidence, source="self")
         db.add(rating)
     else:
-        rating.confidence = confidence
+        rating.confidence, rating.source = confidence, "self"  # the student's own view overrides derived ratings
     db.commit()
     return rating
 
 
 def upsert_previous_performance(db: Session, student: StudentProfile, data: dict[str, Any]) -> PreviousPerformance:
+    ensure_editable(student)
     if student.semester and data["semester"] >= student.semester:
         raise DomainValidationError("Previous performance must be for an earlier semester.",
                                     details=[{"field": "semester", "message": "Must be an earlier semester"}])
@@ -312,6 +332,7 @@ def upsert_previous_performance(db: Session, student: StudentProfile, data: dict
 
 
 def delete_previous_performance(db: Session, student: StudentProfile, record_id: int) -> None:
+    ensure_editable(student)
     record = db.get(PreviousPerformance, record_id)
     if record is None or record.student_id != student.id:
         raise NotFoundError("Record not found.")

@@ -9,6 +9,10 @@ __pycache__/
 backend/*.db
 backend/*.db-wal
 backend/*.db-shm
+college/*.db
+college/*.db-wal
+college/*.db-shm
+college/uploads/
 .env
 backend/.env
 
@@ -36,3 +40,7 @@ frontend/playwright-report/
 
 # Local Claude Code session config (machine-specific paths)
 .claude/
+
+# reports with personal details stay local
+docs/*.docx
+docs/*.pptx

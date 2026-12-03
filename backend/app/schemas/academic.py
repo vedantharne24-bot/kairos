@@ -27,6 +27,7 @@ class TopicOut(BaseModel):
     unit_no: int
     weightage_pct: float
     confidence: int | None = None
+    confidence_source: str | None = None  # "self" or "college" (derived from graded Assignment Portal work)
 
 
 class AssessmentIn(BaseModel):
@@ -58,6 +59,7 @@ class AssessmentOut(ORMModel):
     marks_obtained: float
     max_marks: float
     assessed_on: date
+    source: str = "manual"
 
 
 class AttendanceIn(BaseModel):
@@ -77,6 +79,7 @@ class AttendanceOut(ORMModel):
     lectures_attended: int
     lectures_held: int
     recorded_on: date
+    source: str = "manual"
 
 
 class AssignmentIn(BaseModel):
@@ -96,6 +99,7 @@ class AssignmentOut(ORMModel):
     completed_assignments: int
     total_assignments: int
     recorded_on: date
+    source: str = "manual"
 
 
 class StudyLogIn(BaseModel):
@@ -143,6 +147,7 @@ class SubjectDataOut(BaseModel):
     completeness: float
     counts: dict[str, int]
     topics: list[TopicOut]
+    source: str = "manual"  # "college" when enrolment and records are synced from the college ERP
 
 
 class AvailableSubjectOut(BaseModel):

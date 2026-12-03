@@ -6,6 +6,7 @@
     python -m app.cli weekly-reports          # scheduled job: generate this week's reports
     python -m app.cli export-schema           # write MySQL DDL to database/schema.mysql.sql
     python -m app.cli export-training-data    # predictions + actual results -> CSV for retraining
+    python -m app.cli college-sync [--full]   # pull changes from the college ERP now (normally automatic)
 """
 
 from __future__ import annotations
@@ -48,7 +49,18 @@ def init_db(create_all: bool = False) -> None:
 def seed(reset: bool) -> None:
     from app.ml.registry import registry
     from app.models import User
-    from app.seed.demo import seed as run_seed
+
+    if get_settings().college_enabled:
+        from app.integrations.college.client import CollegeUnavailable, get_client
+
+        try:
+            get_client().catalog()
+        except CollegeUnavailable as exc:
+            sys.exit(f"{exc.message} " "Start the college ERP first (college/: uvicorn campus.main:app --port 8100), "
+                     "or unset COLLEGE_API_URL to seed standalone demo data.")
+        from app.seed.college_demo import seed as run_seed
+    else:
+        from app.seed.demo import seed as run_seed
 
     if reset:
         if get_settings().environment == "production":
@@ -98,6 +110,20 @@ def weekly_reports() -> None:
                 db.rollback()
                 log.warning("Skipped student %s: %s", student.id, exc)
         log.info("Generated %d weekly reports", count)
+
+
+def college_sync(full: bool) -> None:
+    from app.integrations.college import sync
+    from app.ml.registry import registry
+
+    if not get_settings().college_enabled:
+        sys.exit("No college ERP configured (set COLLEGE_API_URL and COLLEGE_API_KEY in backend/.env).")
+    with SessionLocal() as db:
+        registry.load(db)
+        result = (sync.full_sync if full else sync.process_changes)(db, "manual")
+    if result.error:
+        sys.exit(f"Sync failed: {result.error}")
+    log.info("College sync: %s", result.__dict__)
 
 
 def export_schema(path: Path) -> None:
@@ -167,6 +193,8 @@ def main(argv: list[str] | None = None) -> None:
     p_schema.add_argument("--out", type=Path, default=PROJECT_ROOT / "database" / "schema.mysql.sql")
     p_export = sub.add_parser("export-training-data")
     p_export.add_argument("--out", type=Path, default=PROJECT_ROOT / "ml" / "data" / "raw" / "institutional_export.csv")
+    p_sync = sub.add_parser("college-sync")
+    p_sync.add_argument("--full", action="store_true", help="re-import every linked student and faculty member")
     args = parser.parse_args(argv)
 
     if args.command == "init-db":
@@ -181,6 +209,8 @@ def main(argv: list[str] | None = None) -> None:
         export_schema(args.out)
     elif args.command == "export-training-data":
         export_training_data(args.out)
+    elif args.command == "college-sync":
+        college_sync(args.full)
 
 
 if __name__ == "__main__":

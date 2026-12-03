@@ -19,12 +19,23 @@ os.environ.update({
     "FACULTY_INVITE_CODE": "TEST-INVITE",
     "SEED_DEMO_PASSWORD": "Demo@12345",
     "LOG_LEVEL": "WARNING",
+    # Stand-alone mode unless a test connects the college explicitly (see test_college_integration.py),
+    # whatever the developer's backend/.env says.
+    "COLLEGE_API_URL": "",
+    "COLLEGE_API_KEY": "",
+    "COLLEGE_WEBHOOK_SECRET": "",
 })
 
 import pytest  # noqa: E402
 from fastapi.testclient import TestClient  # noqa: E402
 
-from app.core.rate_limit import demo_limiter, login_limiter, register_limiter  # noqa: E402
+from app.core.rate_limit import (  # noqa: E402
+    college_link_limiter,
+    college_sync_limiter,
+    demo_limiter,
+    login_limiter,
+    register_limiter,
+)
 from app.core.time import local_today  # noqa: E402
 from app.db.base import Base  # noqa: E402
 from app.db.session import SessionLocal, engine  # noqa: E402
@@ -51,7 +62,7 @@ PASSWORD = "Student@123"
 def fresh_database():
     Base.metadata.drop_all(engine)
     Base.metadata.create_all(engine)
-    for limiter in (login_limiter, register_limiter, demo_limiter):
+    for limiter in (login_limiter, register_limiter, demo_limiter, college_link_limiter, college_sync_limiter):
         limiter.reset()
     settings_service.clear_cache()
     yield

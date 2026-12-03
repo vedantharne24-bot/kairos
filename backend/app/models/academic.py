@@ -72,6 +72,7 @@ class Subject(CreatedAtMixin, Base):
     lab_max: Mapped[float | None] = mapped_column(Float, nullable=True)
     lectures_per_week: Mapped[int] = mapped_column(Integer, default=3)
     description: Mapped[str] = mapped_column(Text, default="")
+    prerequisite_code: Mapped[str | None] = mapped_column(String(20), nullable=True)  # set by the college catalog
 
     topics: Mapped[list["Topic"]] = relationship(
         back_populates="subject", order_by="Topic.position", cascade="all, delete-orphan"
@@ -129,6 +130,7 @@ class StudentSubject(TimestampMixin, Base):
     self_reported_weekly_hours: Mapped[float | None] = mapped_column(Float, nullable=True)
     prerequisite_pct: Mapped[float | None] = mapped_column(Float, nullable=True)
     is_active: Mapped[bool] = mapped_column(Boolean, default=True)
+    source: Mapped[str] = mapped_column(String(10), default="manual", server_default="manual")
 
     student: Mapped["StudentProfile"] = relationship(back_populates="subjects")
     subject: Mapped[Subject] = relationship(lazy="joined")
@@ -152,6 +154,8 @@ class AcademicRecord(TimestampMixin, Base):
     marks_obtained: Mapped[float] = mapped_column(Float)
     max_marks: Mapped[float] = mapped_column(Float)
     assessed_on: Mapped[date] = mapped_column(Date)
+    source: Mapped[str] = mapped_column(String(10), default="manual", server_default="manual")
+    external_ref: Mapped[str | None] = mapped_column(String(40), nullable=True)  # college assessment id
 
 
 class AttendanceRecord(CreatedAtMixin, Base):
@@ -169,6 +173,7 @@ class AttendanceRecord(CreatedAtMixin, Base):
     lectures_attended: Mapped[int] = mapped_column(Integer)
     lectures_held: Mapped[int] = mapped_column(Integer)
     recorded_on: Mapped[date] = mapped_column(Date)
+    source: Mapped[str] = mapped_column(String(10), default="manual", server_default="manual")
 
 
 class AssignmentRecord(CreatedAtMixin, Base):
@@ -187,6 +192,7 @@ class AssignmentRecord(CreatedAtMixin, Base):
     completed_assignments: Mapped[int] = mapped_column(Integer)
     total_assignments: Mapped[int] = mapped_column(Integer)
     recorded_on: Mapped[date] = mapped_column(Date)
+    source: Mapped[str] = mapped_column(String(10), default="manual", server_default="manual")
 
 
 class StudyRecord(CreatedAtMixin, Base):
@@ -222,10 +228,15 @@ class PreviousPerformance(TimestampMixin, Base):
     sgpa: Mapped[float | None] = mapped_column(Float, nullable=True)
     percentage: Mapped[float | None] = mapped_column(Float, nullable=True)
     backlogs: Mapped[int] = mapped_column(Integer, default=0)
+    source: Mapped[str] = mapped_column(String(10), default="manual", server_default="manual")
 
 
 class TopicRating(Base):
-    """Student's self-assessed confidence in a syllabus topic (1 = weak .. 5 = strong)."""
+    """Confidence in a syllabus topic (1 = weak .. 5 = strong).
+
+    ``source`` is "self" when the student rated it, or "college" when it was derived from their graded
+    Assignment Portal work on that unit (a student's own rating always wins).
+    """
 
     __tablename__ = "topic_ratings"
     __table_args__ = (
@@ -237,6 +248,7 @@ class TopicRating(Base):
     student_id: Mapped[int] = mapped_column(ForeignKey("student_profiles.id", ondelete="CASCADE"), index=True)
     topic_id: Mapped[int] = mapped_column(ForeignKey("topics.id", ondelete="CASCADE"))
     confidence: Mapped[int] = mapped_column(Integer)
+    source: Mapped[str] = mapped_column(String(10), default="self", server_default="self")
     updated_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow, onupdate=utcnow)
 
 

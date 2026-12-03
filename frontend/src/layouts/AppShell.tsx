@@ -3,6 +3,7 @@ import { AnimatePresence, motion } from "framer-motion";
 import {
   Bell,
   BookOpen,
+  Building2,
   CalendarCheck,
   Cpu,
   Database,
@@ -55,6 +56,7 @@ const NAV: Record<"student" | "faculty" | "admin", NavItem[]> = {
     { to: "/admin", label: "Thresholds", icon: SlidersHorizontal, end: true, mobile: true },
     { to: "/admin/classes", label: "Classes & access", icon: School, mobile: true },
     { to: "/admin/models", label: "Models", icon: Cpu, mobile: true },
+    { to: "/admin/integration", label: "College sync", icon: Building2, mobile: true },
   ],
 };
 
@@ -149,7 +151,7 @@ export function AppShell({ area }: { area: "student" | "faculty" | "admin" }) {
         <div className="mt-auto space-y-3">
           <Link to="/model" className="block rounded-xl border border-line px-3 py-2.5 text-[12px] text-muted transition-colors hover:border-line-strong hover:text-ink">
             <span className="eyebrow block text-[10px]">Transparency</span>
-            How the model works →
+            How the model works â†’
           </Link>
           <div className="flex items-center gap-3 rounded-2xl border border-line bg-surface px-3 py-2.5">
             <span className="grid size-9 shrink-0 place-items-center rounded-full bg-signal font-mono text-[12px] font-semibold text-signal-ink">{initials}</span>

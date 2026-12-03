@@ -12,6 +12,7 @@ from typing import Any
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session, selectinload
 
+from app.core.config import get_settings
 from app.core.errors import ConflictError, DomainValidationError, NotFoundError
 from app.models import ClassSection, ClassSubject, FacultyClass, FacultyProfile, StudentProfile
 from app.models.enums import FacultyRole
@@ -25,6 +26,7 @@ def _assignment_view(link: FacultyClass) -> dict[str, Any]:
         "faculty_email": link.faculty.user.email,
         "class_section_id": link.class_section_id,
         "class_code": link.class_section.code,
+        "source": link.source,
         "subject_id": link.subject_id,
         "subject_code": link.subject.code if link.subject else None,
         "subject_name": link.subject.name if link.subject else None,
@@ -68,6 +70,9 @@ def list_classes(db: Session) -> list[dict[str, Any]]:
 
 
 def update_class_subject(db: Session, class_subject_id: int, changes: dict[str, Any]) -> ClassSubject:
+    if get_settings().college_enabled:
+        raise ConflictError("Exam dates and planned lectures come from the college ERP and sync automatically. "
+                            "Change them in the college system.", details={"managed_by": "college"})
     row = db.get(ClassSubject, class_subject_id)
     if row is None:
         raise NotFoundError("Curriculum entry not found.")
@@ -84,7 +89,8 @@ def list_faculty(db: Session) -> list[dict[str, Any]]:
     faculty = db.scalars(select(FacultyProfile).options(selectinload(FacultyProfile.user)).order_by(FacultyProfile.id))
     return [
         {"id": f.id, "name": f.user.full_name, "email": f.user.email, "department": f.department,
-         "designation": f.designation, "employee_code": f.employee_code, "assignments": links.get(f.id, [])}
+         "designation": f.designation, "employee_code": f.employee_code, "assignments": links.get(f.id, []),
+         "college_linked": f.college_linked_at is not None}
         for f in faculty
     ]
 
@@ -117,5 +123,8 @@ def unassign(db: Session, assignment_id: int) -> None:
     link = db.get(FacultyClass, assignment_id)
     if link is None:
         raise NotFoundError("Assignment not found.")
+    if link.source == "college":
+        raise ConflictError("This access follows the college timetable (mentor / subject teacher) and is kept in "
+                            "sync automatically. Change the timetable in the college system.")
     db.delete(link)
     db.commit()

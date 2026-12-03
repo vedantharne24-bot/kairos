@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% block title %}My assignments{% endblock %}
+{% macro row(item, label) -%}
+  {% set a = item.a %}{% set s = item.s %}
+  <tr><td><a href="/lms/work/{{ a.id }}">{{ a.title }}</a><div class="small muted">{{ a.offering.course.name }}</div></td>
+    <td>{{ a.due_at|local('%d %b, %I:%M %p') }}</td>
+    <td>{% if s and s.graded_at %}<b>{{ s.score|num }}</b>/{{ a.max_marks|num }}{% elif s %}<span class="badge">Submitted{{ ' late' if s.is_late }}</span>{% else %}{{ label|safe }}{% endif %}</td></tr>
+{%- endmacro %}
+{% block content %}
+<div class="pagehead">
+  <div><div class="crumbs">Assignment Portal</div><h1>My assignments</h1>
+    <p class="muted">Submit before the deadline — late work is flagged automatically.</p></div>
+</div>
+<div class="grid cols-2">
+  <section class="card table-wrap"><h2>To do ({{ groups.due|length }})</h2>
+    <table><thead><tr><th>Assignment</th><th>Due</th><th>Status</th></tr></thead><tbody>
+      {% for item in groups.due %}{{ row(item, '<span class="badge warn">Open</span>') }}{% else %}<tr><td colspan="3" class="muted">Nothing due. 🎉</td></tr>{% endfor %}
+    </tbody></table></section>
+  <section class="card table-wrap"><h2>Overdue ({{ groups.overdue|length }})</h2>
+    <table><thead><tr><th>Assignment</th><th>Was due</th><th>Status</th></tr></thead><tbody>
+      {% for item in groups.overdue %}{{ row(item, '<span class="badge bad">Missing</span>') }}{% else %}<tr><td colspan="3" class="muted">None.</td></tr>{% endfor %}
+    </tbody></table></section>
+  <section class="card table-wrap"><h2>Waiting for a grade ({{ groups.submitted|length }})</h2>
+    <table><thead><tr><th>Assignment</th><th>Due</th><th>Status</th></tr></thead><tbody>
+      {% for item in groups.submitted %}{{ row(item, '') }}{% else %}<tr><td colspan="3" class="muted">None.</td></tr>{% endfor %}
+    </tbody></table></section>
+  <section class="card table-wrap"><h2>Graded ({{ groups.graded|length }})</h2>
+    <table><thead><tr><th>Assignment</th><th>Due</th><th>Score</th></tr></thead><tbody>
+      {% for item in groups.graded %}{{ row(item, '') }}{% else %}<tr><td colspan="3" class="muted">None yet.</td></tr>{% endfor %}
+    </tbody></table></section>
+</div>
+{% endblock %}

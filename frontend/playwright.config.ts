@@ -17,6 +17,10 @@ const backendEnv = {
   FACULTY_INVITE_CODE: "E2E-INVITE",
   CORS_ORIGINS: "http://localhost:5174",
   LOG_LEVEL: "WARNING",
+  // These journeys exercise stand-alone mode (manual entry). The college ERP link + automatic sync is
+  // covered end-to-end by backend/tests/test_college_integration.py against the real college app.
+  COLLEGE_API_URL: "",
+  COLLEGE_API_KEY: "",
 };
 
 export default defineConfig({
@@ -37,7 +41,7 @@ export default defineConfig({
       command: `${python} -m app.cli seed --reset && ${python} -m uvicorn app.main:app --port 8001`,
       cwd: "../backend",
       env: backendEnv,
-      url: "http://127.0.0.1:8001/health",
+      url: "http://127.0.0.1:8001/ready", // waits for the model warm-up, not just process start
       timeout: 240_000,
       reuseExistingServer: false,
     },

@@ -11,6 +11,8 @@ interface AuthContextValue {
   user: User | null;
   login: (email: string, password: string) => Promise<User>;
   register: (data: Parameters<typeof authApi.register>[0]) => Promise<User>;
+  /** Start a session from tokens returned by another flow (e.g. college sign-up). */
+  signIn: (data: TokenResponse) => User;
   logout: () => Promise<void>;
   reloadUser: () => Promise<void>;
   /** Locally mark onboarding finished (batched with navigation so route guards don't bounce). */
@@ -75,8 +77,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const markOnboarded = useCallback(() => setUser((u) => (u ? { ...u, needs_onboarding: false } : u)), []);
 
   const value = useMemo(
-    () => ({ status, user, login, register, logout, reloadUser, markOnboarded }),
-    [status, user, login, register, logout, reloadUser, markOnboarded],
+    () => ({ status, user, login, register, signIn: accept, logout, reloadUser, markOnboarded }),
+    [status, user, login, register, accept, logout, reloadUser, markOnboarded],
   );
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }

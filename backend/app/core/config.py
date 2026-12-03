@@ -51,6 +51,14 @@ class Settings(BaseSettings):
     # Development seed accounts share this password (see README "Demo accounts").
     seed_demo_password: str = ""
 
+    # College ERP integration (SIS + Assignment Portal). When both are set, academic records come from the
+    # college automatically and students/faculty link their accounts by PRN / staff ID instead of typing data.
+    college_api_url: str = ""  # e.g. http://localhost:8100/api/v1
+    college_api_key: str = ""
+    college_webhook_secret: str = ""  # verifies "changes available" webhooks from the college
+    college_sync_interval_seconds: int = 60  # change-feed poll interval; 0 disables the background poller
+    college_timeout_seconds: float = 10.0
+
     @field_validator("cors_origins", mode="before")
     @classmethod
     def _split_origins(cls, value):
@@ -76,6 +84,10 @@ class Settings(BaseSettings):
     @property
     def is_sqlite(self) -> bool:
         return self.database_url.startswith("sqlite")
+
+    @property
+    def college_enabled(self) -> bool:
+        return bool(self.college_api_url and self.college_api_key)
 
 
 @lru_cache

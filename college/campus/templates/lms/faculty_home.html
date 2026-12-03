@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block title %}Assignment Portal{% endblock %}
+{% block content %}
+<div class="pagehead">
+  <div><div class="crumbs">Assignment Portal</div><h1>Your courses</h1>
+    <p class="muted">Publish assignments and quizzes. Submissions, late flags and quiz scores are recorded automatically.</p></div>
+</div>
+<div class="grid cols-2">
+  {% for c in cards %}{% set o = c.offering %}
+  <div class="card">
+    <h2 style="margin:0">{{ o.course.name }}</h2>
+    <div class="muted small">{{ o.course.code }} · {{ o.class_section.code }} · {{ c.students }} students</div>
+    <div class="stats">
+      <div class="stat"><span class="small muted">Assignments</span><b>{{ c.assignments }}</b></div>
+      <div class="stat"><span class="small muted">Waiting for your grade</span><b>{{ c.to_grade }}</b></div>
+    </div>
+    <div class="actions" style="margin-top:14px">
+      <a class="btn" href="/lms/offerings/{{ o.id }}/new">New assignment</a>
+      <a class="btn secondary" href="/lms/offerings/{{ o.id }}">All assignments</a>
+    </div>
+  </div>
+  {% else %}<div class="card empty">You are not teaching any course this semester.</div>{% endfor %}
+</div>
+{% endblock %}

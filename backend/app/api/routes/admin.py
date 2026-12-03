@@ -3,11 +3,14 @@ from __future__ import annotations
 from typing import Any
 
 from fastapi import APIRouter
+from pydantic import BaseModel, Field
 from sqlalchemy import func, select
 
 from app.auth.dependencies import AdminUser, DbSession
 from app.ml.registry import registry
-from app.models import ModelVersion, Prediction, Role, StudentProfile, User
+from app.core.config import get_settings
+from app.integrations.college import sync as college_sync
+from app.models import FacultyProfile, IntegrationState, ModelVersion, Prediction, Role, StudentProfile, SyncRun, User
 from app.schemas.common import Message, jsonable
 from app.schemas.engagement import (
     AdminClassOut,
@@ -95,3 +98,44 @@ def assign_faculty(data: FacultyAssignmentIn, admin: AdminUser, db: DbSession):
 def unassign_faculty(assignment_id: int, admin: AdminUser, db: DbSession):
     admin_service.unassign(db, assignment_id)
     return Message(message="Access removed.")
+
+
+# --- college ERP integration -------------------------------------------------------------------------
+class SyncRequest(BaseModel):
+    mode: str = Field(default="changes", pattern="^(changes|full)$")
+
+
+def _integration_view(db) -> dict[str, Any]:
+    settings = get_settings()
+    lease = db.get(IntegrationState, college_sync.LEASE_KEY)
+    runs = db.scalars(select(SyncRun).order_by(SyncRun.id.desc()).limit(25))
+    students = db.scalar(select(func.count(StudentProfile.id))) or 0
+    linked = db.scalar(select(func.count(StudentProfile.id)).where(StudentProfile.prn.is_not(None))) or 0
+    faculty_linked = db.scalar(select(func.count(FacultyProfile.id))
+                               .where(FacultyProfile.college_linked_at.is_not(None))) or 0
+    return jsonable({
+        "enabled": settings.college_enabled, "api_url": settings.college_api_url or None,
+        "webhooks": bool(settings.college_webhook_secret), "poll_seconds": settings.college_sync_interval_seconds,
+        "cursor": int(college_sync.get_state(db, college_sync.CURSOR_KEY) or 0),
+        "last_check": college_sync.get_state(db, college_sync.LAST_CHECK_KEY),
+        "running": bool(lease and lease.lease_until),
+        "students": {"total": students, "linked": linked}, "faculty_linked": faculty_linked,
+        "runs": [{"id": r.id, "kind": r.kind, "trigger": r.trigger, "status": r.status, "events": r.events,
+                  "students": r.students, "recalculated": r.recalculated, "message": r.message,
+                  "started_at": r.started_at, "finished_at": r.finished_at} for r in runs],
+    })
+
+
+@router.get("/integration")
+def integration(admin: AdminUser, db: DbSession) -> dict[str, Any]:
+    """College ERP connection status, sync cursor and the recent sync history."""
+    return _integration_view(db)
+
+
+@router.post("/integration/sync")
+def integration_sync(data: SyncRequest, admin: AdminUser, db: DbSession) -> dict[str, Any]:
+    """Run a sync now: ``changes`` drains the change feed; ``full`` re-imports every linked person."""
+    if not get_settings().college_enabled:
+        raise college_sync.DomainValidationError("No college system is connected (set COLLEGE_API_URL and COLLEGE_API_KEY).")
+    run = (college_sync.full_sync if data.mode == "full" else college_sync.process_changes)(db, "manual")
+    return {"result": run.__dict__, "integration": _integration_view(db)}

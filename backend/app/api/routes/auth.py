@@ -5,7 +5,7 @@ from fastapi import APIRouter, Request, Response, status
 from app.auth.dependencies import CurrentUser, DbSession
 from app.auth.tokens import REFRESH_COOKIE, create_access_token, issue_refresh_token, revoke_refresh_token, rotate_refresh_token
 from app.core.config import get_settings
-from app.core.errors import AuthenticationError
+from app.core.errors import AuthenticationError, PermissionDeniedError
 from app.core.rate_limit import login_limiter, register_limiter
 from app.models import User
 from app.models.enums import RoleName
@@ -43,7 +43,14 @@ def _client_ip(request: Request) -> str:
 
 @router.post("/register", response_model=TokenOut, status_code=status.HTTP_201_CREATED)
 def register(data: RegisterIn, request: Request, response: Response, db: DbSession):
-    """Create a student account (or a faculty account with an institution invite code)."""
+    """Create a student account (or a faculty account with an institution invite code).
+
+    With a college ERP connected, students sign up through ``/auth/register/college/*`` instead, so that every
+    student account belongs to someone in the college's records and arrives with their data already imported.
+    """
+    if data.role == "student" and get_settings().college_enabled:
+        raise PermissionDeniedError("Students sign up with their college PRN so their records can be imported.",
+                                    details={"college_signup": True})
     register_limiter.hit(_client_ip(request))
     user = auth_service.register(db, email=data.email, password=data.password, full_name=data.full_name,
                                  role=data.role, invite_code=data.invite_code, referral_code=data.referral_code)

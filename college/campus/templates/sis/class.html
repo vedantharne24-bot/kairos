@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block title %}{{ cls.code }} · mentor view{% endblock %}
+{% block content %}
+<div class="pagehead">
+  <div><div class="crumbs"><a href="/sis">My courses</a> / Mentor view</div><h1>{{ cls.name }}</h1>
+    <div class="muted small">{{ cls.code }} · semester {{ cls.semester }} · {{ students|length }} students</div></div>
+</div>
+<div class="card table-wrap">
+  <table>
+    <thead><tr><th>Roll</th><th>Student</th><th>PRN</th>{% for o in cls.offerings %}<th class="num">{{ o.course.code }}</th>{% endfor %}</tr></thead>
+    <tbody>
+    {% for s in students %}
+      <tr><td class="mono">{{ s.roll_no }}</td><td>{{ s.user.full_name }}</td><td class="mono small">{{ s.prn }}</td>
+        {% for o in cls.offerings %}{% set sm = grid[o.id].get(s.id) %}
+          <td class="num">{% if sm and sm.pct is not none %}<span class="badge {{ 'bad' if sm.pct < 65 else ('warn' if sm.pct < 75 else 'ok') }}">{{ sm.pct|num(0) }}%</span>{% else %}<span class="muted">—</span>{% endif %}</td>
+        {% endfor %}</tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</div>
+<p class="small muted" style="margin-top:10px">Attendance by course. Orange is below 75%, red below 65%.</p>
+{% endblock %}

@@ -21,6 +21,20 @@ jobs:
       - run: pip install -e ./ml pytest
       - run: python -m pytest ml/tests -q
 
+  college:
+    name: College ERP tests (SIS + Assignment Portal)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -r requirements.txt pytest
+        working-directory: college
+      - run: python -m pytest -q
+        working-directory: college
+
   backend-sqlite:
     name: Backend tests (SQLite)
     runs-on: ubuntu-latest
@@ -30,10 +44,10 @@ jobs:
         with:
           python-version: "3.12"
           cache: pip
-      - run: pip install -r requirements-dev.txt
+      - run: pip install -r requirements-dev.txt -e ../college
         working-directory: backend
       - name: Lint (pyflakes rules)
-        run: python -m ruff check backend/app backend/tests ml/kairos_ml ml/tests --select F,E9
+        run: python -m ruff check backend/app backend/tests ml/kairos_ml ml/tests college/campus college/tests --select F,E9
       - run: python -m pytest -q
         working-directory: backend
       - name: Migrations match the models
@@ -65,7 +79,7 @@ jobs:
         with:
           python-version: "3.12"
           cache: pip
-      - run: pip install -r requirements-dev.txt
+      - run: pip install -r requirements-dev.txt -e ../college
         working-directory: backend
       - name: Alembic migrations + demo seed on MySQL
         working-directory: backend
